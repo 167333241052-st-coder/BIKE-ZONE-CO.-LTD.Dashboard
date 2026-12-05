@@ -56,7 +56,7 @@
         .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
         .scanner-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
         .card { background-color: var(--card-bg); border-radius: 10px; padding: 20px 24px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
-        .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #334155; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 14px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #334155; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 14px; flex-wrap: wrap; gap: 6px; }
         .card-header i { color: var(--accent-cyan); margin-right: 6px; }
         #reader { width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid var(--border-color); background: #0f172a; }
         .manual-bar { display: flex; gap: 8px; margin-top: 12px; }
@@ -287,8 +287,9 @@
     </footer>
 
     <script>
-        // ลิงก์ Publish to web (2PACX-...) ของไฟล์ Bikezone_ALL_Stock_Master_2569 แท็บ gid=1453177555
-        const PUB_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTMhViKfPuwiRjdbt2y-VWIZmTVcnKkqASmAAOA4-r9KgzC1lNpHtSilywxtzGJWSi5SsHcFO5RyzS/pub?gid=1453177555&single=true&output=csv';
+        // ใช้โครงสร้างการดึงข้อมูลชุดเดียวกับ Dashboard.html
+        const SHEET_ID = '1XQ84rx5xxx0aeSudbPGmNJy5IADqj5QXHjCJGgigdkQ';
+        const GID = '1453177555';
 
         let stockList = [];
         let filteredList = [];
@@ -324,11 +325,10 @@
             badge.style.color = '#06b6d4';
 
             let csvText = '';
-            const targetUrl = `${PUB_CSV_URL}&t=${Date.now()}`;
             const urls = [
-                targetUrl,
-                'https://corsproxy.io/?' + encodeURIComponent(targetUrl),
-                'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl)
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}&t=${Date.now()}`,
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`,
+                'https://corsproxy.io/?' + encodeURIComponent(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`)
             ];
 
             for (let u of urls) {
@@ -347,7 +347,7 @@
             }
 
             if (!csvText) {
-                badge.innerText = '❌ โหลดไม่ได้ กรุณากด Sync Sheets อีกรอบ';
+                badge.innerText = '❌ โหลดไม่ได้ (ตรวจสอบสิทธิ์แชร์ไฟล์ใน Google Sheets)';
                 badge.style.color = '#ef4444';
                 return;
             }
