@@ -272,7 +272,7 @@
 
                 <div class="scan-hint-bar">
                     <i class="fa-solid fa-bolt" style="font-size:15px;"></i>
-                    <span>เมื่อสแกนบาร์โค้ดติด หน้าต่างข้อมูลสินค้าและช่องพิมพ์จำนวนบวกเพิ่มจะเด้งขึ้นมาอัตโนมัติ (กล้องจะพักชั่วคราวไม่สแกนซ้ำ)</span>
+                    <span>เมื่อสแกนบาร์โค้ดติด หน้าต่างข้อมูลสินค้าและช่องพิมพ์จำนวนบวกเพิ่มจะเด้งขึ้นมาอัตโนมัติ</span>
                 </div>
 
                 <div class="manual-bar">
@@ -558,7 +558,7 @@
                         const activeItem = stockList.find(i => i.rowId === lastActiveRowId);
                         if (activeItem) updateLastScanCard(activeItem, auditRecords[lastActiveRowId]);
                     }
-                    badge.innerHTML = '<span style="color:#10b981; font-weight:700;">🟢 ออนไลน์ Real-Time (เห็นยอดทุกคนพร้อมกัน)</span>';
+                    badge.innerHTML = '<span style="color:#10b981; font-weight:700;">🟢 ออนไลน์ Real-Time </span>';
                 });
 
                 sseStream.addEventListener('patch', (e) => {
