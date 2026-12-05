@@ -55,7 +55,6 @@
 
         .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
 
-        /* แถบปุ่มเลือกสาขา */
         .branch-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .branch-btn {
             padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
@@ -119,8 +118,10 @@
         .kpi-card { background: var(--card-bg); border-radius: 10px; padding: 16px 18px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); display: flex; justify-content: space-between; align-items: flex-start; cursor: pointer; transition: transform 0.15s; }
         .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent-cyan); }
         .kpi-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
-        .kpi-value { font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 4px 0; }
-        .kpi-subtext { font-size: 11px; color: var(--text-secondary); }
+        .kpi-value { font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 4px 0; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+        .kpi-unit-tag { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+        .kpi-pieces-badge { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; background: #f1f5f9; color: #334155; }
+        .kpi-subtext { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
 
         .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; }
         .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -176,7 +177,6 @@
     </header>
 
     <div class="container">
-        <!-- ปุ่มกรองสาขา -->
         <div class="branch-tabs" id="branchTabsContainer">
             <button class="branch-btn active" onclick="setBranchFilter('ALL')">รวมทุกสาขา (0)</button>
         </div>
@@ -278,35 +278,40 @@
             <div class="kpi-card" onclick="setStatusFilter('ALL')">
                 <div>
                     <div class="kpi-title">ทั้งหมด (TOTAL)</div>
-                    <div class="kpi-value" id="kpiTotalSku">0</div>
-                    <div class="kpi-subtext">รายการในสาขาที่เลือก</div>
+                    <div class="kpi-value"><span id="kpiTotalSku">0</span> <span class="kpi-unit-tag">รายการ</span></div>
+                    <div class="kpi-pieces-badge" style="background:#e0f2fe; color:#0369a1;" id="kpiTotalPieces">รวมระบบ 0 ชิ้น</div>
+                    <div class="kpi-subtext">รายการทั้งหมดในสาขาที่เลือก</div>
                 </div>
             </div>
             <div class="kpi-card" onclick="setStatusFilter('UNAUDITED')">
                 <div>
                     <div class="kpi-title">ยังไม่นับ (PENDING)</div>
-                    <div class="kpi-value" id="kpiUnauditedSku" style="color: #64748b;">0</div>
+                    <div class="kpi-value" style="color: #64748b;"><span id="kpiUnauditedSku">0</span> <span class="kpi-unit-tag">รายการ</span></div>
+                    <div class="kpi-pieces-badge" id="kpiUnauditedPieces">ยอดระบบ 0 ชิ้น</div>
                     <div class="kpi-subtext">รายการที่รอดำเนินการ</div>
                 </div>
             </div>
             <div class="kpi-card" onclick="setStatusFilter('MATCH')">
                 <div>
                     <div class="kpi-title">ตรงตามระบบ (MATCHED)</div>
-                    <div class="kpi-value" id="kpiMatchedSku" style="color: var(--accent-green);">0</div>
+                    <div class="kpi-value" style="color: var(--accent-green);"><span id="kpiMatchedSku">0</span> <span class="kpi-unit-tag">รายการ</span></div>
+                    <div class="kpi-pieces-badge" style="background:#dcfce7; color:#166534;" id="kpiMatchedPieces">นับได้ 0 ชิ้น</div>
                     <div class="kpi-subtext">ยอดนับจริงเท่ากับระบบ</div>
                 </div>
             </div>
             <div class="kpi-card" onclick="setStatusFilter('SHORT')">
                 <div>
                     <div class="kpi-title">ขาด (SHORTAGE)</div>
-                    <div class="kpi-value" id="kpiShortSku" style="color: var(--accent-red);">0</div>
+                    <div class="kpi-value" style="color: var(--accent-red);"><span id="kpiShortSku">0</span> <span class="kpi-unit-tag">รายการ</span></div>
+                    <div class="kpi-pieces-badge" style="background:#fee2e2; color:#b91c1c;" id="kpiShortPieces">ขาดรวม 0 ชิ้น</div>
                     <div class="kpi-subtext">นับได้น้อยกว่ายอดระบบ</div>
                 </div>
             </div>
             <div class="kpi-card" onclick="setStatusFilter('OVER')">
                 <div>
                     <div class="kpi-title">เกิน (OVERAGE)</div>
-                    <div class="kpi-value" id="kpiOverSku" style="color: var(--accent-yellow);">0</div>
+                    <div class="kpi-value" style="color: var(--accent-yellow);"><span id="kpiOverSku">0</span> <span class="kpi-unit-tag">รายการ</span></div>
+                    <div class="kpi-pieces-badge" style="background:#fef3c7; color:#b45309;" id="kpiOverPieces">เกินรวม +0 ชิ้น</div>
                     <div class="kpi-subtext">นับได้มากกว่ายอดระบบ</div>
                 </div>
             </div>
@@ -406,7 +411,6 @@
         document.getElementById('auditDateInput').value = localStorage.getItem('bz_date') || new Date().toISOString().slice(0, 10);
         updateFooterStaff();
 
-        // เชื่อมต่อ Real-Time Stream — ทันทีที่คนใดคนหนึ่งกดนับ ยอดจะเด้งขึ้นหน้าจอทุกคนพร้อมกัน
         function connectRealtimeStream() {
             const badge = document.getElementById('realtimeStatusBadge');
             if (sseStream) {
@@ -846,7 +850,6 @@
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
 
-            // ดึงยอดล่าสุดของรายการนั้นจาก Firebase ก่อนบวก เพื่อไม่ให้ทับกับเพื่อนที่เพิ่งกดพร้อมกัน
             try {
                 const res = await fetch(`${FIREBASE_URL}/audit_records/${encodeURIComponent(rowId)}.json`);
                 const latest = await res.json();
@@ -1010,6 +1013,7 @@
             const totalSku = branchItems.length;
             let auditedCount = 0, matchedCount = 0, shortCount = 0, overCount = 0;
             let sumSys = 0, sumActual = 0;
+            let unauditedPieces = 0, matchedPieces = 0, shortPieces = 0, overPieces = 0;
 
             branchItems.forEach(item => {
                 sumSys += item.sysQty;
@@ -1019,17 +1023,35 @@
                     auditedCount++;
                     sumActual += qty;
                     const diff = qty - item.sysQty;
-                    if (diff === 0) matchedCount++;
-                    else if (diff < 0) shortCount++;
-                    else overCount++;
+                    if (diff === 0) {
+                        matchedCount++;
+                        matchedPieces += qty;
+                    } else if (diff < 0) {
+                        shortCount++;
+                        shortPieces += Math.abs(diff);
+                    } else {
+                        overCount++;
+                        overPieces += diff;
+                    }
+                } else {
+                    unauditedPieces += item.sysQty;
                 }
             });
 
             document.getElementById('kpiTotalSku').innerText = totalSku.toLocaleString();
+            document.getElementById('kpiTotalPieces').innerText = `รวมระบบ ${sumSys.toLocaleString()} ชิ้น`;
+
             document.getElementById('kpiUnauditedSku').innerText = (totalSku - auditedCount).toLocaleString();
+            document.getElementById('kpiUnauditedPieces').innerText = `ยอดระบบ ${unauditedPieces.toLocaleString()} ชิ้น`;
+
             document.getElementById('kpiMatchedSku').innerText = matchedCount.toLocaleString();
+            document.getElementById('kpiMatchedPieces').innerText = `นับได้ ${matchedPieces.toLocaleString()} ชิ้น`;
+
             document.getElementById('kpiShortSku').innerText = shortCount.toLocaleString();
+            document.getElementById('kpiShortPieces').innerText = `ขาดรวม ${shortPieces.toLocaleString()} ชิ้น`;
+
             document.getElementById('kpiOverSku').innerText = overCount.toLocaleString();
+            document.getElementById('kpiOverPieces').innerText = `เกินรวม +${overPieces.toLocaleString()} ชิ้น`;
 
             document.getElementById('footerSysUnits').innerText = sumSys.toLocaleString();
             document.getElementById('footerActualUnits').innerText = sumActual.toLocaleString();
