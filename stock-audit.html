@@ -55,7 +55,6 @@
 
         .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 18px; }
         
-        /* Team & Branch Bar */
         .meta-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #ffffff; padding: 14px 20px; border-radius: 10px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
         .meta-field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
 
@@ -144,7 +143,6 @@
     </header>
 
     <div class="container">
-        <!-- ข้อมูลทีมตรวจนับ -->
         <div class="meta-bar">
             <div class="meta-field">
                 <label>รหัสทีม (เช่น T1)</label>
@@ -201,7 +199,7 @@
                             <span id="scanBarcodeTag">บาร์โค้ด: -</span>
                             <span id="scanGroup">กลุ่ม: -</span>
                             <span id="scanScope">ขอบเขต: -</span>
-                            <span id="scanShelf">ช่วงราคา: -</span>
+                            <span id="scanShelf">ช่วงไซส์: -</span>
                         </div>
                     </div>
 
@@ -343,7 +341,6 @@
         let html5QrCode = null;
         let isCameraRunning = false;
 
-        // โหลดค่าทีมและผู้ตรวจนับ
         document.getElementById('teamCodeInput').value = localStorage.getItem('bz_team') || '';
         document.getElementById('staffNameInput').value = localStorage.getItem('bz_staff') || '';
         document.getElementById('observerNameInput').value = localStorage.getItem('bz_observer') || '';
@@ -381,12 +378,15 @@
             badge.innerText = '⏳ กำลังซิงค์ข้อมูล...';
             badge.style.color = '#06b6d4';
 
-            let csvText = '';
+            // ใช้ /export?format=csv ก่อนเป็นอันดับแรก เพื่อป้องกัน gviz ตัดค่าตัวอักษรในคอลัมน์รหัสสินค้าทิ้ง
+            const exportUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}&t=${Date.now()}`;
             const urls = [
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}&t=${Date.now()}`,
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`
+                exportUrl,
+                'https://corsproxy.io/?' + encodeURIComponent(exportUrl),
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}&t=${Date.now()}`
             ];
 
+            let csvText = '';
             for (let u of urls) {
                 try {
                     let res = await fetch(u);
@@ -447,17 +447,20 @@
                 return idx !== -1 ? idx : fallback;
             };
 
+            // อ้างอิงคอลัมน์ A ถึง R ตามชีต Bikezone_ALL_Stock_Master_2569
             const idxCode = findCol(['รหัสสินค้า'], 0);
             const idxName = findCol(['ชื่อสินค้า'], 1);
             const idxBrand = findCol(['แบรนด์'], 2);
             const idxGroup = findCol(['กลุ่ม'], 3);
             const idxUnit = findCol(['หน่วย'], 4);
-            const idxSysQty = findCol(['ยอดคงเหลือ', 'คงเหลือ'], 6);
+            const idxSysQty = findCol(['ยอดยกมา', 'ยอดคงเหลือ', 'คงเหลือ'], 6);
             const idxScope = findCol(['ขอบเขต'], 7);
             const idxBarcode = findCol(['ชื่อบาร์โค้ด', 'บาร์โค้ด'], 8);
             const idxRef1 = findCol(['รหัสอ้างอิง 1'], 9);
             const idxRef2 = findCol(['รหัสอ้างอิง 2'], 10);
-            const idxShelf = findCol(['ช่วงราคา', 'ช่วงไซส์'], 13);
+            const idxSize = findCol(['ขนาด'], 11);
+            const idxColor = findCol(['สี'], 12);
+            const idxShelf = findCol(['ช่วงไซส์', 'ช่วงราคา'], 13);
 
             const parsed = [];
             rows.slice(headerIdx + 1).forEach((r, i) => {
@@ -480,11 +483,12 @@
                     unit: String(r[idxUnit] || 'ชิ้น').trim(),
                     sysQty: sysQty,
                     scope: String(r[idxScope] || 'ตรวจนับ').trim(),
+                    size: String(r[idxSize] || '').trim(),
+                    color: String(r[idxColor] || '').trim(),
                     shelf: String(r[idxShelf] || '-').trim()
                 });
             });
 
-            // เพิ่มรายการนอกระบบที่เคยสแกนไว้
             Object.keys(auditRecords).forEach(key => {
                 if (key.startsWith('EXTRA_')) {
                     const rec = auditRecords[key];
@@ -499,6 +503,7 @@
                         unit: 'ชิ้น',
                         sysQty: 0,
                         scope: 'นอกระบบ',
+                        size: '', color: '',
                         shelf: '-'
                     });
                 }
@@ -525,7 +530,6 @@
             sSel.value = curS;
         }
 
-        // ระบบกล้องสแกนบาร์โค้ด 1D & QR เต็มรูปแบบ
         async function startCamera() {
             try {
                 if (!html5QrCode) {
@@ -553,7 +557,6 @@
                 const camSelect = document.getElementById('cameraSelect');
                 camSelect.innerHTML = devices.map((d, idx) => `<option value="${d.id}">${d.label || 'กล้องตัวที่ ' + (idx + 1)}</option>`).join('');
                 
-                // เลือกกล้องหลังอัตโนมัติ
                 const backCam = devices.find(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear') || d.label.toLowerCase().includes('หลัง'));
                 if (backCam) camSelect.value = backCam.id;
 
@@ -617,7 +620,6 @@
 
         function handleScannedCode(scanned) {
             const q = scanned.toLowerCase();
-            // ค้นหาตรงกันทั้ง รหัสสินค้า, ชื่อบาร์โค้ด, รหัสอ้างอิง 1, รหัสอ้างอิง 2
             let item = stockList.find(i =>
                 i.barcode.toLowerCase() === q ||
                 i.code.toLowerCase() === q ||
@@ -640,6 +642,7 @@
                         unit: 'ชิ้น',
                         sysQty: 0,
                         scope: 'นอกระบบ',
+                        size: '', color: '',
                         shelf: '-'
                     };
                     stockList.unshift(item);
@@ -723,7 +726,7 @@
             document.getElementById('scanBarcodeTag').innerText = `บาร์โค้ด: ${item.barcode || '-'}`;
             document.getElementById('scanGroup').innerText = `กลุ่ม: ${item.group}`;
             document.getElementById('scanScope').innerText = `ขอบเขต: ${item.scope}`;
-            document.getElementById('scanShelf').innerText = `ช่วงราคา: ${item.shelf}`;
+            document.getElementById('scanShelf').innerText = `ช่วงไซส์: ${item.shelf}`;
             document.getElementById('lastScanTime').innerText = `อัปเดตเมื่อ ${new Date().toLocaleTimeString('th-TH')}`;
 
             document.getElementById('scanSysQty').innerText = item.sysQty;
@@ -832,6 +835,12 @@
                         else badgeHtml = `<span class="badge badge-diff">เกิน +${diff}</span>`;
                     }
 
+                    const subDetails = [
+                        item.size ? `ขนาด: ${item.size}` : '',
+                        item.color ? `สี: ${item.color}` : '',
+                        item.shelf !== '-' ? `ช่วงไซส์: ${item.shelf}` : ''
+                    ].filter(Boolean).join(' | ');
+
                     return `
                         <tr>
                             <td>
@@ -840,7 +849,7 @@
                             </td>
                             <td>
                                 <div style="font-weight:600;">${item.name}</div>
-                                <div style="font-size:10px; color:#94a3b8;">ช่วงราคา: ${item.shelf}</div>
+                                <div style="font-size:10px; color:#94a3b8;">${subDetails || '-'}</div>
                             </td>
                             <td>
                                 <div>${item.group}</div>
