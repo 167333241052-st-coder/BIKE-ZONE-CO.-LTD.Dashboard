@@ -66,6 +66,29 @@
         .camera-box { position: relative; width: 100%; min-height: 220px; border-radius: 8px; overflow: hidden; border: 2px solid var(--border-color); background: #0f172a; display: flex; flex-direction: column; align-items: center; justify-content: center; }
         #reader { width: 100%; }
         .camera-controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+        /* กล่องแสดงบาร์โค้ดที่กล้องจับได้ + ปุ่มกดบันทึกเพื่อกันลั่น */
+        .trigger-box {
+            margin-top: 12px; padding: 14px; border-radius: 8px;
+            background: #f1f5f9; border: 2px solid #cbd5e1;
+            display: flex; flex-direction: column; gap: 10px; transition: all 0.2s;
+        }
+        .trigger-box.detected { background: #ecfdf5; border-color: var(--accent-green); }
+        .trigger-info { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .trigger-code { font-size: 15px; font-weight: 800; color: #0f172a; }
+        .trigger-name { font-size: 12px; color: #475569; margin-top: 2px; }
+        .btn-trigger-confirm {
+            width: 100%; padding: 14px; border-radius: 8px; border: none;
+            font-size: 15px; font-weight: 800; cursor: pointer;
+            background: #cbd5e1; color: #64748b;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            transition: all 0.15s;
+        }
+        .btn-trigger-confirm.ready {
+            background: var(--accent-green); color: #ffffff;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+        }
+        .btn-trigger-confirm.ready:active { transform: scale(0.98); background: #059669; }
         
         .manual-bar { display: flex; gap: 8px; margin-top: 10px; }
         .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background-color: #f8fafc; color: var(--text-primary); outline: none; }
@@ -165,14 +188,14 @@
         <div class="scanner-grid">
             <div class="card">
                 <div class="card-header">
-                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (รองรับ 1D บาร์โค้ด & QR)</span>
+                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (เล็งกล้องแล้วกดปุ่มบันทึกเพื่อกันลั่น)</span>
                     <span id="dbStatusBadge" style="font-size: 11px; color: var(--accent-cyan);">⏳ กำลังโหลด...</span>
                 </div>
                 <div class="camera-box">
                     <div id="reader"></div>
                     <div id="cameraPlaceholder" style="padding: 24px; text-align: center; color: #94a3b8;">
                         <i class="fa-solid fa-camera" style="font-size: 32px; margin-bottom: 10px; color: var(--accent-cyan);"></i>
-                        <div style="font-size: 13px; margin-bottom: 12px;">กดปุ่มด้านล่างเพื่อเปิดกล้องสแกนบาร์โค้ด</div>
+                        <div style="font-size: 13px; margin-bottom: 12px;">กดปุ่มด้านล่างเพื่อเปิดกล้องเล็งบาร์โค้ด</div>
                         <button class="btn btn-primary" onclick="startCamera()"><i class="fa-solid fa-video"></i> เปิดกล้องสแกนบาร์โค้ด</button>
                     </div>
                 </div>
@@ -180,8 +203,23 @@
                     <select id="cameraSelect" class="form-control" style="flex: 1; display: none;" onchange="switchCamera()"></select>
                     <button id="stopCamBtn" class="btn btn-danger" style="display: none;" onclick="stopCamera()"><i class="fa-solid fa-stop"></i> ปิดกล้อง</button>
                 </div>
+
+                <!-- กล่องปุ่มกดยืนยันการสแกน (ป้องกันการนับลั่นอัตโนมัติ) -->
+                <div class="trigger-box" id="triggerBox">
+                    <div class="trigger-info">
+                        <div>
+                            <div class="trigger-code" id="detectedCodeText">🎯 ยังไม่พบบาร์โค้ดในกรอบกล้อง</div>
+                            <div class="trigger-name" id="detectedProdName">ส่องกล้องไปที่บาร์โค้ดสินค้า รอจนขึ้นชื่อสินค้าแล้วค่อยกดปุ่มด้านล่าง</div>
+                        </div>
+                        <button type="button" class="btn btn-outline" style="color:#64748b; border-color:#cbd5e1; padding:4px 8px; font-size:11px;" onclick="clearDetectedBarcode()">ล้างค่า</button>
+                    </div>
+                    <button type="button" id="confirmScanBtn" class="btn-trigger-confirm" disabled onclick="confirmDetectedScan()">
+                        <i class="fa-solid fa-hand-pointer"></i> กดปุ่มนี้เพื่อบันทึกนับ +1 ชิ้น
+                    </button>
+                </div>
+
                 <div class="manual-bar">
-                    <input type="text" id="manualCodeInput" class="form-control" placeholder="ยิงปืนบาร์โค้ด หรือพิมพ์รหัสสินค้า / บาร์โค้ด..." onkeypress="if(event.key==='Enter') handleManualAdd()">
+                    <input type="text" id="manualCodeInput" class="form-control" placeholder="หรือพิมพ์รหัสสินค้า / บาร์โค้ดด้วยมือ..." onkeypress="if(event.key==='Enter') handleManualAdd()">
                     <button class="btn btn-primary" onclick="handleManualAdd()"><i class="fa-solid fa-plus"></i> นับ +1</button>
                 </div>
             </div>
@@ -193,8 +231,8 @@
                 </div>
                 <div class="last-scan-box" id="lastScanBox">
                     <div>
-                        <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan);" id="scanCodeLabel">พร้อมสแกนบาร์โค้ด...</div>
-                        <div class="scan-prod-name" id="scanProdName">ส่องกล้องไปที่บาร์โค้ดสินค้า หรือยิงปืนสแกนเพื่อเริ่มนับ</div>
+                        <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan);" id="scanCodeLabel">พร้อมตรวจนับสต๊อก...</div>
+                        <div class="scan-prod-name" id="scanProdName">ส่องบาร์โค้ดแล้วกดปุ่มสีเขียวเพื่อบันทึกยอด</div>
                         <div class="scan-meta" id="scanMetaInfo" style="display: none;">
                             <span id="scanBarcodeTag">บาร์โค้ด: -</span>
                             <span id="scanGroup">กลุ่ม: -</span>
@@ -337,9 +375,9 @@
         let filteredList = [];
         let auditRecords = JSON.parse(localStorage.getItem('bikezone_audit_v2') || '{}');
         let currentPage = 1;
-        let isCooldown = false;
         let html5QrCode = null;
         let isCameraRunning = false;
+        let pendingBarcode = ''; // เก็บรหัสบาร์โค้ดที่กล้องจับได้ รอผู้ใช้กดปุ่มยืนยัน
 
         document.getElementById('teamCodeInput').value = localStorage.getItem('bz_team') || '';
         document.getElementById('staffNameInput').value = localStorage.getItem('bz_staff') || '';
@@ -366,10 +404,10 @@
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = ctx.createOscillator();
                 osc.type = type === 'error' ? 'sawtooth' : 'sine';
-                osc.frequency.setValueAtTime(type === 'ok' ? 1100 : (type === 'warn' ? 750 : 280), ctx.currentTime);
+                osc.frequency.setValueAtTime(type === 'ok' ? 1100 : (type === 'detect' ? 880 : (type === 'warn' ? 750 : 280)), ctx.currentTime);
                 osc.connect(ctx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + (type === 'error' ? 0.25 : 0.12));
+                osc.stop(ctx.currentTime + (type === 'detect' ? 0.06 : (type === 'error' ? 0.25 : 0.12)));
             } catch(e) {}
         }
 
@@ -378,7 +416,6 @@
             badge.innerText = '⏳ กำลังซิงค์ข้อมูล...';
             badge.style.color = '#06b6d4';
 
-            // ใช้ /export?format=csv ก่อนเป็นอันดับแรก เพื่อป้องกัน gviz ตัดค่าตัวอักษรในคอลัมน์รหัสสินค้าทิ้ง
             const exportUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}&t=${Date.now()}`;
             const urls = [
                 exportUrl,
@@ -447,7 +484,6 @@
                 return idx !== -1 ? idx : fallback;
             };
 
-            // อ้างอิงคอลัมน์ A ถึง R ตามชีต Bikezone_ALL_Stock_Master_2569
             const idxCode = findCol(['รหัสสินค้า'], 0);
             const idxName = findCol(['ชื่อสินค้า'], 1);
             const idxBrand = findCol(['แบรนด์'], 2);
@@ -578,21 +614,63 @@
             await html5QrCode.start(
                 cameraId,
                 {
-                    fps: 15,
+                    fps: 12,
                     qrbox: (viewWidth, viewHeight) => {
                         return { width: Math.min(320, viewWidth * 0.85), height: Math.min(150, viewHeight * 0.55) };
                     },
                     experimentalFeatures: { useBarCodeDetectorIfSupported: true }
                 },
                 (decodedText) => {
-                    if (isCooldown) return;
-                    isCooldown = true;
-                    setTimeout(() => { isCooldown = false; }, 1600);
-                    handleScannedCode(decodedText.trim());
+                    // เมื่อกล้องอ่านบาร์โค้ดได้ จะยังไม่บวกยอด แต่จะแสดงในปุ่มกดยืนยันเพื่อกันลั่น
+                    const code = decodedText.trim();
+                    if (code && code !== pendingBarcode) {
+                        setDetectedBarcode(code);
+                    }
                 },
                 () => {}
             );
             isCameraRunning = true;
+        }
+
+        function setDetectedBarcode(code) {
+            pendingBarcode = code;
+            const q = code.toLowerCase();
+            const found = stockList.find(i =>
+                i.barcode.toLowerCase() === q ||
+                i.code.toLowerCase() === q ||
+                i.ref1.toLowerCase() === q ||
+                i.ref2.toLowerCase() === q
+            );
+
+            const box = document.getElementById('triggerBox');
+            const btn = document.getElementById('confirmScanBtn');
+            box.classList.add('detected');
+            btn.disabled = false;
+            btn.classList.add('ready');
+
+            document.getElementById('detectedCodeText').innerText = `✅ พบบาร์โค้ด: ${code}`;
+            document.getElementById('detectedProdName').innerText = found
+                ? `${found.name} (ยอดระบบ: ${found.sysQty} ${found.unit})`
+                : '⚠️ ไม่พบในฐานข้อมูลหลัก (กดปุ่มด้านล่างเพื่อบันทึกเป็นรายการนอกระบบ)';
+            btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> กดยืนยันนับ +1 (${found ? found.code : code})`;
+            playBeep('detect');
+        }
+
+        function confirmDetectedScan() {
+            if (!pendingBarcode) return;
+            handleScannedCode(pendingBarcode);
+        }
+
+        function clearDetectedBarcode() {
+            pendingBarcode = '';
+            const box = document.getElementById('triggerBox');
+            const btn = document.getElementById('confirmScanBtn');
+            box.classList.remove('detected');
+            btn.disabled = true;
+            btn.classList.remove('ready');
+            document.getElementById('detectedCodeText').innerText = '🎯 ยังไม่พบบาร์โค้ดในกรอบกล้อง';
+            document.getElementById('detectedProdName').innerText = 'ส่องกล้องไปที่บาร์โค้ดสินค้า รอจนขึ้นชื่อสินค้าแล้วค่อยกดปุ่มด้านล่าง';
+            btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i> กดปุ่มนี้เพื่อบันทึกนับ +1 ชิ้น';
         }
 
         async function switchCamera() {
@@ -938,9 +1016,10 @@
             if (confirm('ยืนยันการล้างยอดตรวจนับทั้งหมดเพื่อเริ่มรอบใหม่ใช่หรือไม่?')) {
                 auditRecords = {};
                 localStorage.removeItem('bikezone_audit_v2');
+                clearDetectedBarcode();
                 document.getElementById('lastScanBox').className = 'last-scan-box';
-                document.getElementById('scanCodeLabel').innerText = 'พร้อมสแกนบาร์โค้ด...';
-                document.getElementById('scanProdName').innerText = 'ส่องกล้องไปที่บาร์โค้ดสินค้า หรือยิงปืนสแกนเพื่อเริ่มนับ';
+                document.getElementById('scanCodeLabel').innerText = 'พร้อมตรวจนับสต๊อก...';
+                document.getElementById('scanProdName').innerText = 'ส่องบาร์โค้ดแล้วกดปุ่มสีเขียวเพื่อบันทึกยอด';
                 document.getElementById('scanMetaInfo').style.display = 'none';
                 document.getElementById('scanSysQty').innerText = '0';
                 document.getElementById('scanActualQty').innerText = '0';
