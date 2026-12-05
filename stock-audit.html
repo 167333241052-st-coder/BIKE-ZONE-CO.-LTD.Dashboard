@@ -287,8 +287,8 @@
     </footer>
 
     <script>
-        const SHEET_ID = '1XQ84rx5xxx0aeSudbPGmNJy5IADgj5QXHjCjGgigdkQ';
-        const GID = '1453177555';
+        // ลิงก์ Publish to web (2PACX-...) ของไฟล์ Bikezone_ALL_Stock_Master_2569 แท็บ gid=1453177555
+        const PUB_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTMhViKfPuwiRjdbt2y-VWIZmTVcnKkqASmAAOA4-r9KgzC1lNpHtSilywxtzGJWSi5SsHcFO5RyzS/pub?gid=1453177555&single=true&output=csv';
 
         let stockList = [];
         let filteredList = [];
@@ -318,17 +318,17 @@
             } catch(e) {}
         }
 
-        // ดึงข้อมูล CSV แบบเดียวกับ Dashboard_2.html เป๊ะๆ
         async function loadStockData() {
             const badge = document.getElementById('dbStatusBadge');
             badge.innerText = '⏳ กำลังซิงค์ข้อมูล...';
             badge.style.color = '#06b6d4';
 
             let csvText = '';
+            const targetUrl = `${PUB_CSV_URL}&t=${Date.now()}`;
             const urls = [
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}&t=${Date.now()}`,
-                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`,
-                'https://corsproxy.io/?' + encodeURIComponent(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`)
+                targetUrl,
+                'https://corsproxy.io/?' + encodeURIComponent(targetUrl),
+                'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl)
             ];
 
             for (let u of urls) {
@@ -347,7 +347,7 @@
             }
 
             if (!csvText) {
-                badge.innerText = '❌ โหลดไม่ได้ (ต้องเปิดผ่าน Live Server หรือเว็บโฮสติ้ง)';
+                badge.innerText = '❌ โหลดไม่ได้ กรุณากด Sync Sheets อีกรอบ';
                 badge.style.color = '#ef4444';
                 return;
             }
