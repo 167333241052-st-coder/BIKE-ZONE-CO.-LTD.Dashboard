@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BIKE ZONE CO., LTD. - Stock Audit & Barcode Control</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --bg-main: #f4f6f9;
+            --header-bg: #0b1329;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #0ea5e9;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --accent-red: #ef4444;
+            --border-color: #e2e8f0;
+            --card-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Prompt', sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-primary); padding-bottom: 80px; }
+
+        header {
+            background-color: var(--header-bg); color: #ffffff; padding: 16px 28px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid var(--accent-cyan); box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            flex-wrap: wrap; gap: 12px;
+        }
+        .header-brand { display: flex; align-items: center; gap: 12px; }
+        .header-brand .logo-icon { font-size: 26px; color: var(--accent-cyan); }
+        .brand-title { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .badge-stock { background: rgba(6, 182, 212, 0.15); border: 1px solid var(--accent-cyan); color: var(--accent-cyan); font-size: 11px; font-weight: 600; padding: 2px 10px; border-radius: 12px; text-transform: uppercase; }
+        .brand-subtitle { font-size: 11px; color: #94a3b8; letter-spacing: 0.8px; font-weight: 600; margin-top: 2px; text-transform: uppercase; }
+        .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .btn {
+            padding: 8px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer;
+            border: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s ease; white-space: nowrap;
+        }
+        .btn-primary { background-color: #00b4d8; color: #ffffff; }
+        .btn-primary:hover { background-color: #0096c7; box-shadow: 0 0 10px rgba(0, 180, 216, 0.4); }
+        .btn-green { background-color: var(--accent-green); color: #ffffff; }
+        .btn-green:hover { background-color: #059669; }
+        .btn-danger { background-color: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+        .btn-danger:hover { background-color: var(--accent-red); color: #ffffff; }
+        .btn-outline { background-color: transparent; color: #cbd5e1; border: 1px solid #334155; }
+        .btn-outline:hover { background-color: #1e293b; color: #ffffff; }
+
+        .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+        .scanner-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
+        .card { background-color: var(--card-bg); border-radius: 10px; padding: 20px 24px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; color: #334155; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 14px; }
+        .card-header i { color: var(--accent-cyan); margin-right: 6px; }
+        #reader { width: 100%; border-radius: 8px; overflow: hidden; border: 2px solid var(--border-color); background: #0f172a; }
+        .manual-bar { display: flex; gap: 8px; margin-top: 12px; }
+        .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background-color: #f8fafc; color: var(--text-primary); outline: none; }
+        .form-control:focus { border-color: var(--accent-cyan); background-color: #ffffff; }
+
+        .last-scan-box { border-radius: 10px; padding: 20px; background: #f8fafc; border: 2px dashed #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; height: calc(100% - 34px); }
+        .last-scan-box.active-match { background: #f0fdf4; border: 2px solid var(--accent-green); }
+        .last-scan-box.active-warn { background: #fffbeb; border: 2px solid var(--accent-yellow); }
+        .last-scan-box.active-error { background: #fef2f2; border: 2px solid var(--accent-red); }
+        .scan-prod-name { font-size: 20px; font-weight: 800; color: var(--text-primary); margin: 6px 0; }
+        .scan-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-bottom: 16px; }
+        .scan-meta span { background: #ffffff; padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-color); font-weight: 600; }
+        .scan-compare-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: auto; }
+        .compare-item { background: #ffffff; padding: 14px; border-radius: 8px; border: 1px solid var(--border-color); text-align: center; }
+        .compare-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .compare-num { font-size: 26px; font-weight: 800; margin-top: 4px; }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .kpi-card { background: var(--card-bg); border-radius: 10px; padding: 18px 20px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); display: flex; justify-content: space-between; align-items: flex-start; }
+        .kpi-title { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .kpi-value { font-size: 24px; font-weight: 800; color: var(--text-primary); margin: 4px 0; }
+        .kpi-subtext { font-size: 11px; color: var(--text-secondary); }
+        .kpi-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .kpi-icon.teal { background-color: #e6fffa; color: #0d9488; }
+        .kpi-icon.green { background-color: #ecfdf5; color: #10b981; }
+        .kpi-icon.yellow { background-color: #fffbeb; color: #f59e0b; }
+        .kpi-icon.red { background-color: #fef2f2; color: #ef4444; }
+
+        .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; }
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; min-width: 850px; }
+        th { background-color: #f8fafc; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 12px 14px; border-bottom: 1px solid var(--border-color); }
+        td { padding: 12px 14px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        tr:hover { background-color: #f8fafc; }
+
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; }
+        .badge-ok { background: #dcfce7; color: #166534; }
+        .badge-diff { background: #fef3c7; color: #b45309; }
+        .badge-short { background: #fee2e2; color: #b91c1c; }
+        .badge-wait { background: #f1f5f9; color: #64748b; }
+
+        .qty-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border-color); background: #ffffff; cursor: pointer; font-weight: 700; color: var(--text-primary); }
+        .qty-btn:hover { background: var(--accent-cyan); color: #ffffff; border-color: var(--accent-cyan); }
+
+        .pagination-container { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; color: var(--text-muted); font-weight: 600; flex-wrap: wrap; gap: 10px; }
+        .pagination-btns { display: flex; gap: 4px; }
+        .page-btn { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--border-color); background: #ffffff; cursor: pointer; font-weight: 600; }
+        .page-btn.active { background-color: #0f172a; color: #ffffff; border-color: #0f172a; }
+
+        footer { position: fixed; bottom: 0; left: 0; right: 0; background-color: var(--header-bg); color: #ffffff; padding: 12px 28px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; border-top: 1px solid #1e293b; z-index: 100; flex-wrap: wrap; gap: 10px; }
+        .footer-stats { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .stat-label { color: var(--text-muted); }
+        .stat-val { font-weight: 700; color: var(--accent-cyan); margin-left: 4px; }
+
+        @media (max-width: 1024px) { .scanner-grid { grid-template-columns: 1fr; } .kpi-grid { grid-template-columns: repeat(2, 1fr); } .filter-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 640px) { body { padding-bottom: 110px; } header { padding: 14px 16px; } .container { padding: 0 12px; } .kpi-grid { grid-template-columns: 1fr; } .filter-grid { grid-template-columns: 1fr; } .scan-compare-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-brand">
+            <i class="fa-solid fa-barcode logo-icon"></i>
+            <div>
+                <div class="brand-title">
+                    BIKE ZONE CO., LTD.
+                    <span class="badge-stock">Stock Audit & Scanner</span>
+                </div>
+                <div class="brand-subtitle">INVENTORY VERIFICATION & BARCODE CONTROL CENTER</div>
+            </div>
+        </div>
+        <div class="header-actions">
+            <input type="text" id="staffNameInput" class="form-control" style="width: 160px; background: #1e293b; color: #fff; border-color: #334155;" placeholder="ชื่อผู้ตรวจนับ..." onchange="saveStaffName()">
+            <button class="btn btn-outline" onclick="loadStockData()"><i class="fa-solid fa-rotate"></i> Sync Sheets</button>
+            <button class="btn btn-green" onclick="exportAuditCSV()"><i class="fa-solid fa-file-excel"></i> Export CSV</button>
+            <button class="btn btn-danger" onclick="resetAllCounts()"><i class="fa-solid fa-trash-can"></i> ล้างยอดนับ</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="scanner-grid">
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (สแกน 1 ครั้ง = +1 ชิ้น)</span>
+                    <span id="dbStatusBadge" style="font-size: 11px; color: var(--accent-cyan);">⏳ กำลังโหลด...</span>
+                </div>
+                <div id="reader"></div>
+                <div class="manual-bar">
+                    <input type="text" id="manualCodeInput" class="form-control" placeholder="พิมพ์รหัสสินค้าไม่มีบาร์โค้ด (เช่น 24, 88)..." onkeypress="if(event.key==='Enter') handleManualAdd()">
+                    <button class="btn btn-primary" onclick="handleManualAdd()"><i class="fa-solid fa-plus"></i> นับ +1</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span><i class="fa-solid fa-clipboard-check"></i> LIVE SCAN VERIFICATION (ผลการตรวจนับล่าสุด)</span>
+                    <span id="lastScanTime" style="font-size: 11px; color: var(--text-muted);">-</span>
+                </div>
+                <div class="last-scan-box" id="lastScanBox">
+                    <div>
+                        <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan);" id="scanCodeLabel">พร้อมสแกนบาร์โค้ด...</div>
+                        <div class="scan-prod-name" id="scanProdName">ส่องกล้องไปที่บาร์โค้ดสินค้าเพื่อเริ่มนับ</div>
+                        <div class="scan-meta" id="scanMetaInfo" style="display: none;">
+                            <span id="scanGroup">กลุ่ม: -</span>
+                            <span id="scanUnit">หน่วย: -</span>
+                            <span id="scanShelf">ช่วงราคา: -</span>
+                        </div>
+                    </div>
+
+                    <div class="scan-compare-grid">
+                        <div class="compare-item">
+                            <div class="compare-label">ยอดในระบบ (System)</div>
+                            <div class="compare-num" id="scanSysQty" style="color: var(--accent-blue);">0</div>
+                        </div>
+                        <div class="compare-item">
+                            <div class="compare-label">นับได้จริง (Counted)</div>
+                            <div class="compare-num" id="scanActualQty" style="color: var(--accent-green);">0</div>
+                        </div>
+                        <div class="compare-item">
+                            <div class="compare-label">ผลต่าง (Diff)</div>
+                            <div class="compare-num" id="scanDiffQty" style="color: var(--text-secondary);">0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-title">รายการสินค้าทั้งหมด (TOTAL SKUs)</div>
+                    <div class="kpi-value" id="kpiTotalSku">0</div>
+                    <div class="kpi-subtext">ดึงข้อมูลจาก Bikezone Stock Master</div>
+                </div>
+                <div class="kpi-icon teal"><i class="fa-solid fa-boxes-stacked"></i></div>
+            </div>
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-title">ตรวจนับแล้ว (AUDITED SKUs)</div>
+                    <div class="kpi-value" id="kpiAuditedSku" style="color: var(--accent-blue);">0</div>
+                    <div class="kpi-subtext">ความคืบหน้า: <strong id="kpiProgressPct">0%</strong></div>
+                </div>
+                <div class="kpi-icon green"><i class="fa-solid fa-check-double"></i></div>
+            </div>
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-title">ยอดตรงตามระบบ (MATCHED)</div>
+                    <div class="kpi-value" id="kpiMatchedSku" style="color: var(--accent-green);">0</div>
+                    <div class="kpi-subtext">รายการที่นับได้เท่ากับในระบบ</div>
+                </div>
+                <div class="kpi-icon yellow"><i class="fa-solid fa-scale-balanced"></i></div>
+            </div>
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-title">ยอดขาด / เกิน (DISCREPANCY)</div>
+                    <div class="kpi-value" id="kpiDiffSku" style="color: var(--accent-red);">0</div>
+                    <div class="kpi-subtext">รายการที่จำนวนไม่ตรงกับในระบบ</div>
+                </div>
+                <div class="kpi-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <span><i class="fa-solid fa-list-check"></i> INVENTORY STOCK AUDIT LEDGER (ตารางเปรียบเทียบยอดสต๊อก)</span>
+                <div style="font-size: 12px; color: var(--text-muted); font-weight: 500;">
+                    แสดง 
+                    <select id="rowsPerPage" onchange="currentPage=1; renderTable();" style="padding: 3px 6px; border-radius: 4px; border: 1px solid var(--border-color);">
+                        <option value="15">15</option>
+                        <option value="30">30</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    รายการ
+                </div>
+            </div>
+
+            <div class="filter-grid" style="margin-bottom: 16px;">
+                <input type="text" id="searchInput" class="form-control" placeholder="ค้นหารหัสบาร์โค้ด, ชื่อสินค้า..." oninput="currentPage=1; applyFilters();">
+                <select id="groupFilter" class="form-control" onchange="currentPage=1; applyFilters();">
+                    <option value="">ทุกหมวดหมู่ (All Groups)</option>
+                </select>
+                <select id="statusFilter" class="form-control" onchange="currentPage=1; applyFilters();">
+                    <option value="ALL">ทุกสถานะการนับ (All Status)</option>
+                    <option value="AUDITED">เฉพาะรายการที่นับแล้ว</option>
+                    <option value="UNAUDITED">ยังไม่ได้นับ</option>
+                    <option value="DIFF">เฉพาะรายการที่ขาด / เกิน</option>
+                    <option value="MATCH">เฉพาะรายการที่ยอดตรง</option>
+                </select>
+                <button class="btn btn-outline" style="color: var(--text-primary); border-color: var(--border-color); justify-content: center;" onclick="clearFilters()">
+                    <i class="fa-solid fa-filter-circle-xmark"></i> ล้างตัวกรอง
+                </button>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>รหัสสินค้า / บาร์โค้ด</th>
+                            <th>ชื่อสินค้า (PRODUCT DETAILS)</th>
+                            <th>กลุ่ม / ช่วงราคา</th>
+                            <th style="text-align: right;">ในระบบ</th>
+                            <th style="text-align: center;">นับได้จริง</th>
+                            <th style="text-align: right;">ผลต่าง</th>
+                            <th>สถานะ</th>
+                            <th>ผู้ตรวจนับ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="pagination-container">
+                <div id="tableInfo">กำลังโหลดข้อมูล...</div>
+                <div class="pagination-btns" id="paginationBtns"></div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-stats">
+            <div><span class="stat-label">ผู้ตรวจนับ:</span><span class="stat-val" id="footerStaff">-</span></div>
+            <div><span class="stat-label">รวมชิ้นในระบบ:</span><span class="stat-val" id="footerSysUnits">0</span></div>
+            <div><span class="stat-label">รวมชิ้นที่นับได้:</span><span class="stat-val" id="footerActualUnits" style="color: #10b981;">0</span></div>
+        </div>
+        <div>© BIKE ZONE CO., LTD. - STOCK AUDIT SYSTEM</div>
+    </footer>
+
+    <script>
+        const SHEET_ID = '1XQ84rx5xxx0aeSudbPGmNJy5IADgj5QXHjCjGgigdkQ';
+        const GID = '1453177555';
+
+        let stockList = [];
+        let filteredList = [];
+        let auditRecords = JSON.parse(localStorage.getItem('bikezone_audit_v1') || '{}');
+        let currentPage = 1;
+        let isCooldown = false;
+
+        const savedStaff = localStorage.getItem('bikezone_staff_name') || '';
+        document.getElementById('staffNameInput').value = savedStaff;
+        document.getElementById('footerStaff').innerText = savedStaff || 'ไม่ระบุชื่อ';
+
+        function saveStaffName() {
+            const val = document.getElementById('staffNameInput').value.trim();
+            localStorage.setItem('bikezone_staff_name', val);
+            document.getElementById('footerStaff').innerText = val || 'ไม่ระบุชื่อ';
+        }
+
+        function playBeep(type = 'ok') {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                osc.type = type === 'error' ? 'sawtooth' : 'sine';
+                osc.frequency.setValueAtTime(type === 'ok' ? 1050 : (type === 'warn' ? 750 : 300), ctx.currentTime);
+                osc.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + (type === 'error' ? 0.25 : 0.12));
+            } catch(e) {}
+        }
+
+        // ดึงข้อมูล CSV แบบเดียวกับ Dashboard_2.html เป๊ะๆ
+        async function loadStockData() {
+            const badge = document.getElementById('dbStatusBadge');
+            badge.innerText = '⏳ กำลังซิงค์ข้อมูล...';
+            badge.style.color = '#06b6d4';
+
+            let csvText = '';
+            const urls = [
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&gid=${GID}&t=${Date.now()}`,
+                `https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`,
+                'https://corsproxy.io/?' + encodeURIComponent(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/pub?output=csv&gid=${GID}&t=${Date.now()}`)
+            ];
+
+            for (let u of urls) {
+                try {
+                    let res = await fetch(u);
+                    if (res.ok) {
+                        let text = await res.text();
+                        if (text && text.trim().length > 0 && !text.includes('<!DOCTYPE html>')) {
+                            csvText = text;
+                            break;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Fetch attempt failed:', u, e);
+                }
+            }
+
+            if (!csvText) {
+                badge.innerText = '❌ โหลดไม่ได้ (ต้องเปิดผ่าน Live Server หรือเว็บโฮสติ้ง)';
+                badge.style.color = '#ef4444';
+                return;
+            }
+
+            parseStockCSV(csvText);
+            badge.innerText = `✅ ซิงค์แล้ว (${stockList.length} รายการ)`;
+            badge.style.color = '#10b981';
+        }
+
+        function parseFullCSV(text) {
+            const rows = []; let row = []; let cell = ''; let inQuotes = false;
+            for (let i = 0; i < text.length; i++) {
+                let c = text[i], nextC = text[i + 1];
+                if (c === '"') {
+                    if (inQuotes && nextC === '"') { cell += '"'; i++; }
+                    else { inQuotes = !inQuotes; }
+                } else if (c === ',' && !inQuotes) {
+                    row.push(cell.trim()); cell = '';
+                } else if ((c === '\r' || c === '\n') && !inQuotes) {
+                    if (c === '\r' && nextC === '\n') i++;
+                    row.push(cell.trim());
+                    if (row.some(r => r !== '')) rows.push(row);
+                    row = []; cell = '';
+                } else { cell += c; }
+            }
+            if (cell !== '' || row.length > 0) {
+                row.push(cell.trim());
+                if (row.some(r => r !== '')) rows.push(row);
+            }
+            return rows;
+        }
+
+        function parseStockCSV(text) {
+            const rows = parseFullCSV(text);
+            if (rows.length < 2) return;
+
+            let headerIdx = rows.findIndex(r => r.some(c => c.includes('รหัสสินค้า')));
+            if (headerIdx === -1) headerIdx = 0;
+
+            const headers = rows[headerIdx].map(h => h.trim());
+            const findCol = (keywords, fallback) => {
+                const idx = headers.findIndex(h => keywords.some(k => h.includes(k)));
+                return idx !== -1 ? idx : fallback;
+            };
+
+            const idxCode = findCol(['รหัสสินค้า'], 0);
+            const idxName = findCol(['ชื่อสินค้า'], 1);
+            const idxGroup = findCol(['กลุ่ม'], 3);
+            const idxUnit = findCol(['หน่วย'], 4);
+            const idxSysQty = findCol(['ยอดคงเหลือ', 'คงเหลือ', 'จำนวน'], 6);
+            const idxShelf = findCol(['ช่วงราคา', 'ชั้นวาง'], 13);
+
+            const map = new Map();
+            rows.slice(headerIdx + 1).forEach(r => {
+                const code = String(r[idxCode] || '').trim();
+                if (!code || code === 'รหัสสินค้า') return;
+
+                const sysQty = parseFloat(String(r[idxSysQty] || '0').replace(/,/g, '')) || 0;
+                map.set(code, {
+                    code: code,
+                    name: r[idxName] || 'ไม่มีชื่อสินค้า',
+                    group: r[idxGroup] || 'ทั่วไป',
+                    unit: r[idxUnit] || 'ชิ้น',
+                    sysQty: sysQty,
+                    shelf: r[idxShelf] || '-'
+                });
+            });
+
+            Object.keys(auditRecords).forEach(code => {
+                if (!map.has(code)) {
+                    map.set(code, {
+                        code: code,
+                        name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
+                        group: 'นอกระบบ',
+                        unit: 'ชิ้น',
+                        sysQty: 0,
+                        shelf: '-'
+                    });
+                }
+            });
+
+            stockList = Array.from(map.values());
+            populateGroupDropdown();
+            applyFilters();
+        }
+
+        function populateGroupDropdown() {
+            const groups = [...new Set(stockList.map(i => i.group))].filter(Boolean).sort();
+            const sel = document.getElementById('groupFilter');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">ทุกหมวดหมู่ (All Groups)</option>' +
+                groups.map(g => `<option value="${g}">${g}</option>`).join('');
+            sel.value = current;
+        }
+
+        function initScanner() {
+            const scanner = new Html5QrcodeScanner("reader", {
+                fps: 10,
+                qrbox: { width: 250, height: 140 },
+                aspectRatio: 1.333334
+            });
+            scanner.render((decodedText) => {
+                if (isCooldown) return;
+                isCooldown = true;
+                setTimeout(() => { isCooldown = false; }, 1800);
+                processCount(decodedText.trim(), 1);
+            });
+        }
+
+        function handleManualAdd() {
+            const input = document.getElementById('manualCodeInput');
+            const code = input.value.trim();
+            if (!code) return;
+            input.value = '';
+            processCount(code, 1);
+        }
+
+        function processCount(code, delta) {
+            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+            let item = stockList.find(i => i.code === code);
+            let isUnknown = false;
+
+            if (!item) {
+                isUnknown = true;
+                item = {
+                    code: code,
+                    name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
+                    group: 'นอกระบบ',
+                    unit: 'ชิ้น',
+                    sysQty: 0,
+                    shelf: '-'
+                };
+                stockList.unshift(item);
+            }
+
+            const prevQty = auditRecords[code] ? auditRecords[code].qty : 0;
+            const newQty = Math.max(0, prevQty + delta);
+
+            if (newQty === 0) {
+                delete auditRecords[code];
+            } else {
+                auditRecords[code] = {
+                    qty: newQty,
+                    staff: staff,
+                    time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                };
+            }
+
+            localStorage.setItem('bikezone_audit_v1', JSON.stringify(auditRecords));
+
+            const diff = newQty - item.sysQty;
+            const box = document.getElementById('lastScanBox');
+            box.className = 'last-scan-box ' + (isUnknown ? 'active-error' : (diff === 0 ? 'active-match' : 'active-warn'));
+
+            document.getElementById('scanCodeLabel').innerText = `รหัสสินค้า: ${item.code}`;
+            document.getElementById('scanProdName').innerText = item.name;
+            document.getElementById('scanMetaInfo').style.display = 'flex';
+            document.getElementById('scanGroup').innerText = `กลุ่ม: ${item.group}`;
+            document.getElementById('scanUnit').innerText = `หน่วย: ${item.unit}`;
+            document.getElementById('scanShelf').innerText = `ช่วงราคา: ${item.shelf}`;
+            document.getElementById('lastScanTime').innerText = `อัปเดตเมื่อ ${new Date().toLocaleTimeString('th-TH')}`;
+
+            document.getElementById('scanSysQty').innerText = item.sysQty;
+            document.getElementById('scanActualQty').innerText = newQty;
+            document.getElementById('scanDiffQty').innerText = (diff > 0 ? '+' : '') + diff;
+            document.getElementById('scanDiffQty').style.color = diff === 0 ? '#10b981' : (diff < 0 ? '#ef4444' : '#f59e0b');
+
+            if (delta > 0) {
+                playBeep(isUnknown ? 'error' : (diff === 0 ? 'ok' : 'warn'));
+            }
+
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('searchInput').value.toLowerCase().trim();
+            const grp = document.getElementById('groupFilter').value;
+            const st = document.getElementById('statusFilter').value;
+
+            filteredList = stockList.filter(item => {
+                const rec = auditRecords[item.code];
+                const actual = rec ? rec.qty : 0;
+                const isAudited = rec !== undefined;
+                const diff = actual - item.sysQty;
+
+                const matchQ = !q || item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q) || item.shelf.toLowerCase().includes(q);
+                const matchGrp = !grp || item.group === grp;
+
+                let matchSt = true;
+                if (st === 'AUDITED') matchSt = isAudited;
+                else if (st === 'UNAUDITED') matchSt = !isAudited;
+                else if (st === 'DIFF') matchSt = isAudited && diff !== 0;
+                else if (st === 'MATCH') matchSt = isAudited && diff === 0;
+
+                return matchQ && matchGrp && matchSt;
+            });
+
+            updateKPIs();
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('groupFilter').value = '';
+            document.getElementById('statusFilter').value = 'ALL';
+            currentPage = 1;
+            applyFilters();
+        }
+
+        function updateKPIs() {
+            const totalSku = stockList.length;
+            let auditedCount = 0;
+            let matchedCount = 0;
+            let diffCount = 0;
+            let sumSys = 0;
+            let sumActual = 0;
+
+            stockList.forEach(item => {
+                sumSys += item.sysQty;
+                const rec = auditRecords[item.code];
+                if (rec) {
+                    auditedCount++;
+                    sumActual += rec.qty;
+                    if (rec.qty === item.sysQty) matchedCount++;
+                    else diffCount++;
+                }
+            });
+
+            const pct = totalSku > 0 ? ((auditedCount / totalSku) * 100).toFixed(1) : 0;
+            document.getElementById('kpiTotalSku').innerText = totalSku.toLocaleString();
+            document.getElementById('kpiAuditedSku').innerText = auditedCount.toLocaleString();
+            document.getElementById('kpiProgressPct').innerText = `${pct}%`;
+            document.getElementById('kpiMatchedSku').innerText = matchedCount.toLocaleString();
+            document.getElementById('kpiDiffSku').innerText = diffCount.toLocaleString();
+
+            document.getElementById('footerSysUnits').innerText = sumSys.toLocaleString();
+            document.getElementById('footerActualUnits').innerText = sumActual.toLocaleString();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const rowsPerPage = parseInt(document.getElementById('rowsPerPage').value) || 15;
+            const start = (currentPage - 1) * rowsPerPage;
+            const pageData = filteredList.slice(start, start + rowsPerPage);
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 24px; color: #94a3b8;">ไม่พบรายการสินค้า</td></tr>';
+            } else {
+                tbody.innerHTML = pageData.map(item => {
+                    const rec = auditRecords[item.code];
+                    const actual = rec ? rec.qty : 0;
+                    const diff = actual - item.sysQty;
+
+                    let badgeHtml = '<span class="badge badge-wait">รอนับ</span>';
+                    if (rec) {
+                        if (diff === 0) badgeHtml = '<span class="badge badge-ok">ตรงตามระบบ</span>';
+                        else if (diff < 0) badgeHtml = `<span class="badge badge-short">ขาด ${Math.abs(diff)}</span>`;
+                        else badgeHtml = `<span class="badge badge-diff">เกิน +${diff}</span>`;
+                    }
+
+                    return `
+                        <tr>
+                            <td style="font-weight:700; color:#0284c7;">${item.code}</td>
+                            <td style="font-weight:600;">${item.name}</td>
+                            <td>
+                                <div>${item.group}</div>
+                                <div style="font-size:10px; color:#94a3b8;">ช่วงราคา: ${item.shelf}</div>
+                            </td>
+                            <td style="text-align:right; font-weight:700;">${item.sysQty} ${item.unit}</td>
+                            <td style="text-align:center;">
+                                <div style="display:inline-flex; align-items:center; gap:8px;">
+                                    <button class="qty-btn" onclick="processCount('${item.code}', -1)">-</button>
+                                    <span style="font-weight:800; font-size:14px; min-width:24px; color:${rec ? '#10b981' : '#94a3b8'};">${actual}</span>
+                                    <button class="qty-btn" onclick="processCount('${item.code}', 1)">+</button>
+                                </div>
+                            </td>
+                            <td style="text-align:right; font-weight:700; color:${!rec ? '#94a3b8' : (diff===0 ? '#10b981' : '#ef4444')};">
+                                ${rec ? (diff > 0 ? '+' + diff : diff) : '-'}
+                            </td>
+                            <td>${badgeHtml}</td>
+                            <td style="font-size:11px; color:#64748b;">
+                                ${rec ? `${rec.staff}<br><span style="font-size:10px;">${rec.time}</span>` : '-'}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            const total = filteredList.length;
+            const totalPages = Math.ceil(total / rowsPerPage) || 1;
+            document.getElementById('tableInfo').innerText = `แสดง ${total === 0 ? 0 : start + 1} ถึง ${Math.min(start + rowsPerPage, total)} จากทั้งหมด ${total.toLocaleString()} รายการ`;
+
+            const pagContainer = document.getElementById('paginationBtns');
+            pagContainer.innerHTML = '';
+
+            const addBtn = (label, page, active = false) => {
+                const btn = document.createElement('div');
+                btn.className = 'page-btn' + (active ? ' active' : '');
+                btn.innerHTML = label;
+                btn.onclick = () => { currentPage = page; renderTable(); };
+                pagContainer.appendChild(btn);
+            };
+
+            if (currentPage > 1) addBtn('<i class="fa-solid fa-chevron-left"></i>', currentPage - 1);
+            let sPage = Math.max(1, currentPage - 2);
+            let ePage = Math.min(totalPages, sPage + 4);
+            for (let i = sPage; i <= ePage; i++) addBtn(i, i, i === currentPage);
+            if (currentPage < totalPages) addBtn('<i class="fa-solid fa-chevron-right"></i>', currentPage + 1);
+        }
+
+        function exportAuditCSV() {
+            const headers = ['รหัสสินค้า', 'ชื่อสินค้า', 'กลุ่ม', 'ช่วงราคา', 'ยอดในระบบ', 'นับได้จริง', 'ผลต่าง', 'สถานะ', 'ผู้ตรวจนับ', 'เวลา'];
+            const rows = [headers];
+
+            stockList.forEach(item => {
+                const rec = auditRecords[item.code];
+                const actual = rec ? rec.qty : 0;
+                const diff = actual - item.sysQty;
+                const status = !rec ? 'ยังไม่ได้นับ' : (diff === 0 ? 'ตรงตามระบบ' : (diff < 0 ? 'ขาด' : 'เกิน'));
+                rows.push([
+                    `"${item.code}"`,
+                    `"${item.name.replace(/"/g, '""')}"`,
+                    `"${item.group}"`,
+                    `"${item.shelf}"`,
+                    item.sysQty,
+                    actual,
+                    diff,
+                    `"${status}"`,
+                    `"${rec ? rec.staff : '-'}"`,
+                    `"${rec ? rec.time : '-'}"`
+                ]);
+            });
+
+            const csvContent = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Bikezone_Stock_Audit_${new Date().toISOString().slice(0,10)}.csv`;
+            link.click();
+        }
+
+        function resetAllCounts() {
+            if (confirm('ยืนยันการล้างยอดตรวจนับทั้งหมดเพื่อเริ่มรอบใหม่ใช่หรือไม่?')) {
+                auditRecords = {};
+                localStorage.removeItem('bikezone_audit_v1');
+                document.getElementById('lastScanBox').className = 'last-scan-box';
+                document.getElementById('scanCodeLabel').innerText = 'พร้อมสแกนบาร์โค้ด...';
+                document.getElementById('scanProdName').innerText = 'ส่องกล้องไปที่บาร์โค้ดสินค้าเพื่อเริ่มนับ';
+                document.getElementById('scanMetaInfo').style.display = 'none';
+                document.getElementById('scanSysQty').innerText = '0';
+                document.getElementById('scanActualQty').innerText = '0';
+                document.getElementById('scanDiffQty').innerText = '0';
+                applyFilters();
+            }
+        }
+
+        loadStockData();
+        initScanner();
+    </script>
+</body>
+</html>
