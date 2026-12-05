@@ -76,27 +76,12 @@
         #reader { width: 100%; }
         .camera-controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
-        .trigger-box {
-            margin-top: 12px; padding: 14px; border-radius: 8px;
-            background: #f1f5f9; border: 2px solid #cbd5e1;
-            display: flex; flex-direction: column; gap: 10px; transition: all 0.2s;
+        .scan-hint-bar {
+            margin-top: 12px; padding: 11px 14px; border-radius: 8px;
+            background: #f0f9ff; border: 1px solid #bae6fd;
+            font-size: 12px; color: #0369a1; font-weight: 600;
+            display: flex; align-items: center; gap: 8px;
         }
-        .trigger-box.detected { background: #ecfdf5; border-color: var(--accent-green); }
-        .trigger-info { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-        .trigger-code { font-size: 15px; font-weight: 800; color: #0f172a; }
-        .trigger-name { font-size: 12px; color: #475569; margin-top: 2px; }
-        .btn-trigger-confirm {
-            width: 100%; padding: 14px; border-radius: 8px; border: none;
-            font-size: 15px; font-weight: 800; cursor: pointer;
-            background: #cbd5e1; color: #64748b;
-            display: flex; align-items: center; justify-content: center; gap: 8px;
-            transition: all 0.15s;
-        }
-        .btn-trigger-confirm.ready {
-            background: var(--accent-green); color: #ffffff;
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
-        }
-        .btn-trigger-confirm.ready:active { transform: scale(0.98); background: #059669; }
         
         .manual-bar { display: flex; gap: 8px; margin-top: 10px; }
         .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background-color: #f8fafc; color: var(--text-primary); outline: none; }
@@ -139,8 +124,74 @@
 
         .qty-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-color); background: #ffffff; cursor: pointer; font-weight: 700; color: var(--text-primary); }
         .qty-btn:hover { background: var(--accent-cyan); color: #ffffff; border-color: var(--accent-cyan); }
+        .qty-direct-input {
+            width: 54px; height: 28px; text-align: center; font-weight: 800; font-size: 13px;
+            border: 1px solid var(--border-color); border-radius: 6px; background: #f8fafc;
+        }
+        .qty-direct-input:focus { border-color: var(--accent-cyan); background: #ffffff; outline: none; }
         .btn-match-row { padding: 4px 8px; border-radius: 6px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 11px; font-weight: 700; cursor: pointer; }
         .btn-match-row:hover { background: #10b981; color: #ffffff; }
+
+        /* Scan Popup Modal */
+        .modal-backdrop {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(3px); z-index: 999;
+            display: none; align-items: center; justify-content: center; padding: 16px;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-card {
+            background: #ffffff; width: 100%; max-width: 460px; border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); overflow: hidden;
+            animation: popIn 0.16s ease-out;
+        }
+        @keyframes popIn {
+            from { transform: scale(0.94); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .modal-header {
+            background: #0b1329; color: #ffffff; padding: 16px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 3px solid var(--accent-cyan);
+        }
+        .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .modal-prod-box {
+            background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; padding: 14px;
+        }
+        .modal-prod-title { font-size: 17px; font-weight: 800; color: #0f172a; margin: 4px 0 8px; line-height: 1.35; }
+        .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
+        .modal-tags span { background: #ffffff; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 5px; font-weight: 600; color: #475569; }
+        .modal-stats-row {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+        .modal-stat-pill {
+            background: #f1f5f9; border-radius: 8px; padding: 10px 12px; text-align: center;
+        }
+        .modal-qty-section {
+            background: #ecfdf5; border: 2px solid #6ee7b7; border-radius: 12px; padding: 14px; text-align: center;
+        }
+        .modal-qty-controls {
+            display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0;
+        }
+        .modal-step-btn {
+            width: 46px; height: 46px; border-radius: 10px; border: 1px solid #cbd5e1;
+            background: #ffffff; font-size: 20px; font-weight: 800; color: #0f172a; cursor: pointer;
+        }
+        .modal-step-btn:active { transform: scale(0.95); }
+        .modal-qty-input {
+            width: 120px; height: 52px; text-align: center; font-size: 28px; font-weight: 800;
+            border: 2px solid var(--accent-green); border-radius: 10px; background: #ffffff; color: #065f46;
+            outline: none;
+        }
+        .quick-add-row { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
+        .quick-chip {
+            padding: 5px 11px; border-radius: 999px; border: 1px solid #10b981;
+            background: #ffffff; color: #047857; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .quick-chip:hover { background: #10b981; color: #ffffff; }
+        .modal-footer {
+            padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--border-color);
+            display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px;
+        }
 
         .pagination-container { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; color: var(--text-muted); font-weight: 600; flex-wrap: wrap; gap: 10px; }
         .pagination-btns { display: flex; gap: 4px; }
@@ -203,14 +254,14 @@
         <div class="scanner-grid">
             <div class="card">
                 <div class="card-header">
-                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (เล็งกล้องแล้วกดปุ่มบันทึกเพื่อกันลั่น)</span>
+                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (สแกนปุ๊บ เด้งช่องกรอกจำนวนทันที)</span>
                     <span id="dbStatusBadge" style="font-size: 11px; color: var(--accent-cyan);">⏳ กำลังโหลด...</span>
                 </div>
                 <div class="camera-box">
                     <div id="reader"></div>
                     <div id="cameraPlaceholder" style="padding: 24px; text-align: center; color: #94a3b8;">
                         <i class="fa-solid fa-camera" style="font-size: 32px; margin-bottom: 10px; color: var(--accent-cyan);"></i>
-                        <div style="font-size: 13px; margin-bottom: 12px;">กดปุ่มด้านล่างเพื่อเปิดกล้องเล็งบาร์โค้ด</div>
+                        <div style="font-size: 13px; margin-bottom: 12px;">กดปุ่มด้านล่างเพื่อเปิดกล้องสแกนบาร์โค้ด</div>
                         <button class="btn btn-primary" onclick="startCamera()"><i class="fa-solid fa-video"></i> เปิดกล้องสแกนบาร์โค้ด</button>
                     </div>
                 </div>
@@ -219,22 +270,14 @@
                     <button id="stopCamBtn" class="btn btn-danger" style="display: none;" onclick="stopCamera()"><i class="fa-solid fa-stop"></i> ปิดกล้อง</button>
                 </div>
 
-                <div class="trigger-box" id="triggerBox">
-                    <div class="trigger-info">
-                        <div>
-                            <div class="trigger-code" id="detectedCodeText">🎯 ยังไม่พบบาร์โค้ดในกรอบกล้อง</div>
-                            <div class="trigger-name" id="detectedProdName">ส่องกล้องไปที่บาร์โค้ดสินค้า รอจนขึ้นชื่อสินค้าแล้วค่อยกดปุ่มด้านล่าง</div>
-                        </div>
-                        <button type="button" class="btn btn-outline" style="color:#64748b; border-color:#cbd5e1; padding:4px 8px; font-size:11px;" onclick="clearDetectedBarcode()">ล้างค่า</button>
-                    </div>
-                    <button type="button" id="confirmScanBtn" class="btn-trigger-confirm" disabled onclick="confirmDetectedScan()">
-                        <i class="fa-solid fa-hand-pointer"></i> กดปุ่มนี้เพื่อบันทึกนับ +1 ชิ้น
-                    </button>
+                <div class="scan-hint-bar">
+                    <i class="fa-solid fa-bolt" style="font-size:15px;"></i>
+                    <span>เมื่อสแกนบาร์โค้ดติด หน้าต่างข้อมูลสินค้าและช่องพิมพ์จำนวนบวกเพิ่มจะเด้งขึ้นมาอัตโนมัติ (กล้องจะพักชั่วคราวไม่สแกนซ้ำ)</span>
                 </div>
 
                 <div class="manual-bar">
                     <input type="text" id="manualCodeInput" class="form-control" placeholder="หรือพิมพ์รหัสสินค้า / บาร์โค้ดด้วยมือ..." onkeypress="if(event.key==='Enter') handleManualAdd()">
-                    <button class="btn btn-primary" onclick="handleManualAdd()"><i class="fa-solid fa-plus"></i> นับ +1</button>
+                    <button class="btn btn-primary" onclick="handleManualAdd()"><i class="fa-solid fa-magnifying-glass-plus"></i> ค้นหา / ใส่จำนวน</button>
                 </div>
             </div>
 
@@ -246,7 +289,7 @@
                 <div class="last-scan-box" id="lastScanBox">
                     <div>
                         <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan);" id="scanCodeLabel">พร้อมตรวจนับสต๊อก...</div>
-                        <div class="scan-prod-name" id="scanProdName">ส่องบาร์โค้ดแล้วกดปุ่มสีเขียวเพื่อบันทึกยอด</div>
+                        <div class="scan-prod-name" id="scanProdName">ส่องบาร์โค้ดหรือพิมพ์รหัสเพื่อกรอกจำนวนสินค้า</div>
                         <div class="scan-meta" id="scanMetaInfo" style="display: none;">
                             <span id="scanBranchTag" style="background:#1e3a8a; color:#fff;">สาขา: -</span>
                             <span id="scanBarcodeTag">บาร์โค้ด: -</span>
@@ -362,7 +405,7 @@
                             <th>ชื่อสินค้า (PRODUCT DETAILS)</th>
                             <th>กลุ่ม / ขอบเขต</th>
                             <th style="text-align: right;">ยอดระบบ</th>
-                            <th style="text-align: center;">นับจริงรวม</th>
+                            <th style="text-align: center;">นับจริงรวม (พิมพ์แก้ได้)</th>
                             <th style="text-align: right;">ผลต่าง</th>
                             <th>สถานะ / ผู้นับ</th>
                             <th>หมายเหตุ</th>
@@ -375,6 +418,70 @@
             <div class="pagination-container">
                 <div id="tableInfo">กำลังโหลดข้อมูล...</div>
                 <div class="pagination-btns" id="paginationBtns"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Popup Modal สำหรับแสดงรายละเอียดสินค้าและใส่จำนวนบวกเพิ่ม -->
+    <div class="modal-backdrop" id="scanQtyModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px;">
+                    <i class="fa-solid fa-box-open" style="color:var(--accent-cyan);"></i>
+                    <span id="modalHeaderTitle">บันทึกจำนวนสินค้า (บวกเพิ่ม)</span>
+                </div>
+                <button type="button" onclick="closeScanModal()" style="background:none; border:none; color:#94a3b8; font-size:20px; cursor:pointer;">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="modal-prod-box">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                        <span style="font-size:12px; font-weight:800; color:#0284c7;" id="modalCodeText">รหัส: -</span>
+                        <span class="badge-branch" id="modalBranchText">CNX</span>
+                    </div>
+                    <div class="modal-prod-title" id="modalProdName">ชื่อสินค้า</div>
+                    <div class="modal-tags" id="modalTags"></div>
+                </div>
+
+                <div class="modal-stats-row">
+                    <div class="modal-stat-pill">
+                        <div style="font-size:11px; font-weight:700; color:#64748b;">ยอดในระบบ</div>
+                        <div style="font-size:20px; font-weight:800; color:#0ea5e9; margin-top:2px;" id="modalSysQty">0</div>
+                    </div>
+                    <div class="modal-stat-pill">
+                        <div style="font-size:11px; font-weight:700; color:#64748b;">นับไปแล้วก่อนหน้านี้</div>
+                        <div style="font-size:20px; font-weight:800; color:#10b981; margin-top:2px;" id="modalPrevQty">0</div>
+                    </div>
+                </div>
+
+                <div class="modal-qty-section">
+                    <div style="font-size:13px; font-weight:800; color:#065f46;">ระบุจำนวนที่นับเพิ่มครั้งนี้ (+)</div>
+                    <div class="modal-qty-controls">
+                        <button type="button" class="modal-step-btn" onclick="stepModalQty(-1)">-</button>
+                        <input type="number" id="modalAddQtyInput" class="modal-qty-input" value="1" min="1" inputmode="numeric"
+                            oninput="updateModalPreview()"
+                            onkeypress="if(event.key==='Enter') submitScanModal()">
+                        <button type="button" class="modal-step-btn" onclick="stepModalQty(1)">+</button>
+                    </div>
+                    <div class="quick-add-row">
+                        <button type="button" class="quick-chip" onclick="setModalAddQty(1)">1 ชิ้น</button>
+                        <button type="button" class="quick-chip" onclick="addToModalQty(5)">+5</button>
+                        <button type="button" class="quick-chip" onclick="addToModalQty(10)">+10</button>
+                        <button type="button" class="quick-chip" onclick="addToModalQty(20)">+20</button>
+                    </div>
+                    <div style="margin-top:10px; font-size:12px; font-weight:700; color:#047857;" id="modalNewTotalPreview">
+                        ยอดรวมหลังบันทึก: 1 ชิ้น
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline" style="color:#475569; border-color:#cbd5e1; justify-content:center; padding:12px;" onclick="closeScanModal()">
+                    ยกเลิก
+                </button>
+                <button type="button" class="btn btn-green" style="justify-content:center; padding:12px; font-size:15px;" onclick="submitScanModal()">
+                    <i class="fa-solid fa-check"></i> บวกเพิ่มและบันทึก
+                </button>
             </div>
         </div>
     </div>
@@ -401,14 +508,29 @@
         let currentPage = 1;
         let html5QrCode = null;
         let isCameraRunning = false;
-        let pendingBarcode = '';
+        let isModalOpen = false;
+        let modalTargetItem = null;
+        let modalRawCode = '';
         let sseStream = null;
         let lastActiveRowId = '';
+
+        function getThaiDateISO() {
+            const parts = new Intl.DateTimeFormat('en-CA', {
+                timeZone: 'Asia/Bangkok',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit'
+            }).formatToParts(new Date());
+            const y = parts.find(p => p.type === 'year').value;
+            const m = parts.find(p => p.type === 'month').value;
+            const d = parts.find(p => p.type === 'day').value;
+            return `${y}-${m}-${d}`;
+        }
 
         document.getElementById('teamCodeInput').value = localStorage.getItem('bz_team') || '';
         document.getElementById('staffNameInput').value = localStorage.getItem('bz_staff') || '';
         document.getElementById('observerNameInput').value = localStorage.getItem('bz_observer') || '';
-        document.getElementById('auditDateInput').value = localStorage.getItem('bz_date') || new Date().toISOString().slice(0, 10);
+        document.getElementById('auditDateInput').value = localStorage.getItem('bz_date') || getThaiDateISO();
         updateFooterStaff();
 
         function connectRealtimeStream() {
@@ -500,10 +622,10 @@
                 const ctx = new (window.AudioContext || window.webkitAudioContext)();
                 const osc = ctx.createOscillator();
                 osc.type = type === 'error' ? 'sawtooth' : 'sine';
-                osc.frequency.setValueAtTime(type === 'ok' ? 1100 : (type === 'detect' ? 880 : (type === 'warn' ? 750 : 280)), ctx.currentTime);
+                osc.frequency.setValueAtTime(type === 'ok' ? 1100 : (type === 'detect' ? 920 : (type === 'warn' ? 750 : 280)), ctx.currentTime);
                 osc.connect(ctx.destination);
                 osc.start();
-                osc.stop(ctx.currentTime + (type === 'detect' ? 0.06 : (type === 'error' ? 0.25 : 0.12)));
+                osc.stop(ctx.currentTime + (type === 'detect' ? 0.08 : (type === 'error' ? 0.25 : 0.12)));
             } catch(e) {}
         }
 
@@ -727,9 +849,10 @@
                     experimentalFeatures: { useBarCodeDetectorIfSupported: true }
                 },
                 (decodedText) => {
+                    if (isModalOpen) return;
                     const code = decodedText.trim();
-                    if (code && code !== pendingBarcode) {
-                        setDetectedBarcode(code);
+                    if (code) {
+                        openScanModalForCode(code);
                     }
                 },
                 () => {}
@@ -748,40 +871,108 @@
             return branchPool.find(matcher) || stockList.find(matcher);
         }
 
-        function setDetectedBarcode(code) {
-            pendingBarcode = code;
-            const found = findItemByCode(code);
-            const curQty = found && auditRecords[found.rowId] ? auditRecords[found.rowId].qty : 0;
+        function openScanModalForCode(scanned) {
+            let item = findItemByCode(scanned);
 
-            const box = document.getElementById('triggerBox');
-            const btn = document.getElementById('confirmScanBtn');
-            box.classList.add('detected');
-            btn.disabled = false;
-            btn.classList.add('ready');
+            if (!item) {
+                const extraId = 'EXTRA_' + scanned;
+                item = stockList.find(i => i.rowId === extraId);
+                if (!item) {
+                    item = {
+                        rowId: extraId,
+                        branch: selectedBranch === 'ALL' ? 'CNX' : selectedBranch,
+                        code: scanned,
+                        barcode: scanned,
+                        ref1: '', ref2: '',
+                        name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
+                        brand: '-', group: 'นอกระบบ', unit: 'ชิ้น',
+                        sysQty: 0, scope: 'นอกระบบ', size: '', color: '', shelf: '-'
+                    };
+                    stockList.unshift(item);
+                }
+            }
 
-            document.getElementById('detectedCodeText').innerText = `✅ พบบาร์โค้ด: ${code}`;
-            document.getElementById('detectedProdName').innerText = found
-                ? `[${found.branch}] ${found.name} (ระบบ: ${found.sysQty} | นับแล้ว: ${curQty})`
-                : '⚠️ ไม่พบในฐานข้อมูลหลัก (กดปุ่มด้านล่างเพื่อบันทึกเป็นรายการนอกระบบ)';
-            btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> กดยืนยันนับ +1 (${found ? found.code : code})`;
-            playBeep('detect');
+            modalTargetItem = item;
+            modalRawCode = scanned;
+            isModalOpen = true;
+
+            const prevQty = auditRecords[item.rowId] ? (Number(auditRecords[item.rowId].qty) || 0) : 0;
+
+            document.getElementById('modalCodeText').innerText = `รหัสสินค้า: ${item.code}` + (item.barcode && item.barcode !== item.code ? ` | บาร์โค้ด: ${item.barcode}` : '');
+            document.getElementById('modalBranchText').innerText = item.branch;
+            document.getElementById('modalProdName').innerText = item.name;
+
+            const tags = [
+                item.group ? `กลุ่ม: ${item.group}` : '',
+                item.scope ? `ขอบเขต: ${item.scope}` : '',
+                item.size ? `ขนาด: ${item.size}` : '',
+                item.color ? `สี: ${item.color}` : ''
+            ].filter(Boolean);
+            document.getElementById('modalTags').innerHTML = tags.map(t => `<span>${t}</span>`).join('');
+
+            document.getElementById('modalSysQty').innerText = `${item.sysQty} ${item.unit}`;
+            document.getElementById('modalPrevQty').innerText = `${prevQty} ${item.unit}`;
+
+            const qtyInput = document.getElementById('modalAddQtyInput');
+            qtyInput.value = 1;
+            updateModalPreview();
+
+            document.getElementById('scanQtyModal').classList.add('open');
+            playBeep(item.rowId.startsWith('EXTRA_') ? 'error' : 'detect');
+
+            setTimeout(() => {
+                qtyInput.focus();
+                qtyInput.select();
+            }, 80);
         }
 
-        function confirmDetectedScan() {
-            if (!pendingBarcode) return;
-            handleScannedCode(pendingBarcode);
+        function updateModalPreview() {
+            if (!modalTargetItem) return;
+            const prevQty = auditRecords[modalTargetItem.rowId] ? (Number(auditRecords[modalTargetItem.rowId].qty) || 0) : 0;
+            const addVal = Math.max(0, parseInt(document.getElementById('modalAddQtyInput').value, 10) || 0);
+            const newTotal = prevQty + addVal;
+            document.getElementById('modalNewTotalPreview').innerText = `ยอดรวมหลังบันทึก: ${prevQty} + ${addVal} = ${newTotal} ${modalTargetItem.unit}`;
         }
 
-        function clearDetectedBarcode() {
-            pendingBarcode = '';
-            const box = document.getElementById('triggerBox');
-            const btn = document.getElementById('confirmScanBtn');
-            box.classList.remove('detected');
-            btn.disabled = true;
-            btn.classList.remove('ready');
-            document.getElementById('detectedCodeText').innerText = '🎯 ยังไม่พบบาร์โค้ดในกรอบกล้อง';
-            document.getElementById('detectedProdName').innerText = 'ส่องกล้องไปที่บาร์โค้ดสินค้า รอจนขึ้นชื่อสินค้าแล้วค่อยกดปุ่มด้านล่าง';
-            btn.innerHTML = '<i class="fa-solid fa-hand-pointer"></i> กดปุ่มนี้เพื่อบันทึกนับ +1 ชิ้น';
+        function stepModalQty(delta) {
+            const input = document.getElementById('modalAddQtyInput');
+            const cur = parseInt(input.value, 10) || 0;
+            input.value = Math.max(1, cur + delta);
+            updateModalPreview();
+        }
+
+        function setModalAddQty(val) {
+            document.getElementById('modalAddQtyInput').value = val;
+            updateModalPreview();
+        }
+
+        function addToModalQty(val) {
+            const input = document.getElementById('modalAddQtyInput');
+            const cur = parseInt(input.value, 10) || 0;
+            input.value = cur + val;
+            updateModalPreview();
+        }
+
+        function closeScanModal() {
+            document.getElementById('scanQtyModal').classList.remove('open');
+            modalTargetItem = null;
+            modalRawCode = '';
+            setTimeout(() => {
+                isModalOpen = false;
+            }, 400);
+        }
+
+        async function submitScanModal() {
+            if (!modalTargetItem) return;
+            const addQty = parseInt(document.getElementById('modalAddQtyInput').value, 10);
+            if (!addQty || addQty <= 0) {
+                alert('กรุณาระบุจำนวนมากกว่า 0');
+                return;
+            }
+            const targetId = modalTargetItem.rowId;
+            const rawCode = modalRawCode;
+            closeScanModal();
+            await processCount(targetId, addQty, rawCode);
         }
 
         async function switchCamera() {
@@ -804,31 +995,7 @@
             const code = input.value.trim();
             if (!code) return;
             input.value = '';
-            handleScannedCode(code);
-        }
-
-        function handleScannedCode(scanned) {
-            let item = findItemByCode(scanned);
-
-            if (!item) {
-                const extraId = 'EXTRA_' + scanned;
-                item = stockList.find(i => i.rowId === extraId);
-                if (!item) {
-                    item = {
-                        rowId: extraId,
-                        branch: selectedBranch === 'ALL' ? 'CNX' : selectedBranch,
-                        code: scanned,
-                        barcode: scanned,
-                        ref1: '', ref2: '',
-                        name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
-                        brand: '-', group: 'นอกระบบ', unit: 'ชิ้น',
-                        sysQty: 0, scope: 'นอกระบบ', size: '', color: '', shelf: '-'
-                    };
-                    stockList.unshift(item);
-                }
-            }
-
-            processCount(item.rowId, 1, scanned);
+            openScanModalForCode(code);
         }
 
         async function pushRecordToCloud(rowId, recordData) {
@@ -887,6 +1054,43 @@
                 playBeep(isUnknown ? 'error' : (diff === 0 ? 'ok' : 'warn'));
             }
 
+            applyFilters();
+        }
+
+        async function setDirectCount(rowId, rawVal) {
+            const item = stockList.find(i => i.rowId === rowId);
+            if (!item) return;
+
+            const parsed = parseInt(String(rawVal).trim(), 10);
+            if (isNaN(parsed) || parsed < 0) {
+                renderTable();
+                return;
+            }
+
+            const prev = auditRecords[rowId] || { qty: 0, note: '' };
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+            const whoLabel = (team ? `[${team}] ` : '') + staff;
+
+            if (parsed === 0 && !prev.note && !rowId.startsWith('EXTRA_')) {
+                delete auditRecords[rowId];
+                await pushRecordToCloud(rowId, null);
+            } else {
+                const newRec = {
+                    qty: parsed,
+                    note: prev.note || '',
+                    rawCode: item.code,
+                    branch: item.branch,
+                    staff: whoLabel,
+                    time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                };
+                auditRecords[rowId] = newRec;
+                await pushRecordToCloud(rowId, newRec);
+            }
+
+            lastActiveRowId = rowId;
+            updateLastScanCard(item, auditRecords[rowId]);
+            playBeep(parsed === item.sysQty ? 'ok' : 'warn');
             applyFilters();
         }
 
@@ -1101,9 +1305,13 @@
                             </td>
                             <td style="text-align:right; font-weight:700;">${item.sysQty} ${item.unit}</td>
                             <td style="text-align:center;">
-                                <div style="display:inline-flex; align-items:center; gap:6px;">
+                                <div style="display:inline-flex; align-items:center; gap:5px;">
                                     <button class="qty-btn" onclick="processCount('${item.rowId}', -1)">-</button>
-                                    <span style="font-weight:800; font-size:14px; min-width:24px; color:${rec ? '#10b981' : '#94a3b8'};">${actual}</span>
+                                    <input type="number" class="qty-direct-input" min="0" inputmode="numeric"
+                                        style="color:${rec ? '#10b981' : '#94a3b8'};"
+                                        value="${actual}"
+                                        onchange="setDirectCount('${item.rowId}', this.value)"
+                                        onkeypress="if(event.key==='Enter') this.blur()">
                                     <button class="qty-btn" onclick="processCount('${item.rowId}', 1)">+</button>
                                     <button class="btn-match-row" onclick="setExactMatch('${item.rowId}')">✓ ตรง</button>
                                 </div>
@@ -1185,10 +1393,9 @@
             if (confirm('ยืนยันการล้างยอดตรวจนับทั้งหมด (รวมถึงยอดที่ซิงค์ร่วมกับทีมงานทุกคน) ใช่หรือไม่?')) {
                 auditRecords = {};
                 await fetch(`${FIREBASE_URL}/audit_records.json`, { method: 'DELETE' });
-                clearDetectedBarcode();
                 document.getElementById('lastScanBox').className = 'last-scan-box';
                 document.getElementById('scanCodeLabel').innerText = 'พร้อมตรวจนับสต๊อก...';
-                document.getElementById('scanProdName').innerText = 'ส่องบาร์โค้ดแล้วกดปุ่มสีเขียวเพื่อบันทึกยอด';
+                document.getElementById('scanProdName').innerText = 'ส่องบาร์โค้ดหรือพิมพ์รหัสเพื่อกรอกจำนวนสินค้า';
                 document.getElementById('scanMetaInfo').style.display = 'none';
                 document.getElementById('scanSysQty').innerText = '0';
                 document.getElementById('scanActualQty').innerText = '0';
