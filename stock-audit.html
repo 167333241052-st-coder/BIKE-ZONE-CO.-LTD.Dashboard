@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BIKE ZONE CO., LTD. - Stock Audit & Barcode Control</title>
+    <title>BIKE ZONE CO., LTD. - Real-Time Multi-User Stock Audit</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -53,8 +53,18 @@
         .btn-outline { background-color: transparent; color: #cbd5e1; border: 1px solid #334155; }
         .btn-outline:hover { background-color: #1e293b; color: #ffffff; }
 
-        .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 18px; }
-        
+        .container { max-width: 1440px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 16px; }
+
+        /* แถบปุ่มเลือกสาขา */
+        .branch-tabs { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .branch-btn {
+            padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+            border: 1px solid var(--border-color); background: #ffffff; color: var(--text-secondary);
+            display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+        }
+        .branch-btn:hover { border-color: #1e3a8a; color: #1e3a8a; }
+        .branch-btn.active { background: #1e3a8a; color: #ffffff; border-color: #1e3a8a; box-shadow: 0 4px 10px rgba(30, 58, 138, 0.2); }
+
         .meta-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #ffffff; padding: 14px 20px; border-radius: 10px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
         .meta-field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
 
@@ -67,7 +77,6 @@
         #reader { width: 100%; }
         .camera-controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 
-        /* กล่องแสดงบาร์โค้ดที่กล้องจับได้ + ปุ่มกดบันทึกเพื่อกันลั่น */
         .trigger-box {
             margin-top: 12px; padding: 14px; border-radius: 8px;
             background: #f1f5f9; border: 2px solid #cbd5e1;
@@ -115,7 +124,7 @@
 
         .filter-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr auto; gap: 10px; }
         .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; min-width: 980px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; min-width: 1020px; }
         th { background-color: #f8fafc; color: var(--text-muted); font-size: 11px; font-weight: 700; text-transform: uppercase; padding: 12px 12px; border-bottom: 1px solid var(--border-color); }
         td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
         tr:hover { background-color: #f8fafc; }
@@ -125,6 +134,7 @@
         .badge-diff { background: #fef3c7; color: #b45309; }
         .badge-short { background: #fee2e2; color: #b91c1c; }
         .badge-wait { background: #f1f5f9; color: #64748b; }
+        .badge-branch { background: #1e3a8a; color: #ffffff; border-radius: 4px; padding: 2px 6px; font-size: 10px; font-weight: 700; }
 
         .qty-btn { width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border-color); background: #ffffff; cursor: pointer; font-weight: 700; color: var(--text-primary); }
         .qty-btn:hover { background: var(--accent-cyan); color: #ffffff; border-color: var(--accent-cyan); }
@@ -153,7 +163,7 @@
             <div>
                 <div class="brand-title">
                     BIKE ZONE CO., LTD.
-                    <span class="badge-stock">Stock Audit & Barcode Scanner</span>
+                    <span class="badge-stock">Real-Time Multi-User Audit</span>
                 </div>
                 <div class="brand-subtitle">INVENTORY VERIFICATION & BARCODE CONTROL CENTER</div>
             </div>
@@ -166,6 +176,11 @@
     </header>
 
     <div class="container">
+        <!-- ปุ่มกรองสาขา -->
+        <div class="branch-tabs" id="branchTabsContainer">
+            <button class="branch-btn active" onclick="setBranchFilter('ALL')">รวมทุกสาขา (0)</button>
+        </div>
+
         <div class="meta-bar">
             <div class="meta-field">
                 <label>รหัสทีม (เช่น T1)</label>
@@ -204,7 +219,6 @@
                     <button id="stopCamBtn" class="btn btn-danger" style="display: none;" onclick="stopCamera()"><i class="fa-solid fa-stop"></i> ปิดกล้อง</button>
                 </div>
 
-                <!-- กล่องปุ่มกดยืนยันการสแกน (ป้องกันการนับลั่นอัตโนมัติ) -->
                 <div class="trigger-box" id="triggerBox">
                     <div class="trigger-info">
                         <div>
@@ -227,17 +241,18 @@
             <div class="card">
                 <div class="card-header">
                     <span><i class="fa-solid fa-clipboard-check"></i> LIVE SCAN VERIFICATION (ผลการตรวจนับล่าสุด)</span>
-                    <span id="lastScanTime" style="font-size: 11px; color: var(--text-muted);">-</span>
+                    <span id="realtimeStatusBadge" style="font-size: 11px;">🔄 กำลังเชื่อมต่อ Real-time...</span>
                 </div>
                 <div class="last-scan-box" id="lastScanBox">
                     <div>
                         <div style="font-size: 12px; font-weight: 700; color: var(--accent-cyan);" id="scanCodeLabel">พร้อมตรวจนับสต๊อก...</div>
                         <div class="scan-prod-name" id="scanProdName">ส่องบาร์โค้ดแล้วกดปุ่มสีเขียวเพื่อบันทึกยอด</div>
                         <div class="scan-meta" id="scanMetaInfo" style="display: none;">
+                            <span id="scanBranchTag" style="background:#1e3a8a; color:#fff;">สาขา: -</span>
                             <span id="scanBarcodeTag">บาร์โค้ด: -</span>
                             <span id="scanGroup">กลุ่ม: -</span>
                             <span id="scanScope">ขอบเขต: -</span>
-                            <span id="scanShelf">ช่วงไซส์: -</span>
+                            <span id="scanWhoTag" style="color:#059669;">นับล่าสุดโดย: -</span>
                         </div>
                     </div>
 
@@ -247,7 +262,7 @@
                             <div class="compare-num" id="scanSysQty" style="color: var(--accent-blue);">0</div>
                         </div>
                         <div class="compare-item">
-                            <div class="compare-label">นับได้จริง (Counted)</div>
+                            <div class="compare-label">นับได้จริงรวม (Counted)</div>
                             <div class="compare-num" id="scanActualQty" style="color: var(--accent-green);">0</div>
                         </div>
                         <div class="compare-item">
@@ -264,7 +279,7 @@
                 <div>
                     <div class="kpi-title">ทั้งหมด (TOTAL)</div>
                     <div class="kpi-value" id="kpiTotalSku">0</div>
-                    <div class="kpi-subtext">รายการทั้งหมดในชีต</div>
+                    <div class="kpi-subtext">รายการในสาขาที่เลือก</div>
                 </div>
             </div>
             <div class="kpi-card" onclick="setStatusFilter('UNAUDITED')">
@@ -337,13 +352,14 @@
                 <table>
                     <thead>
                         <tr>
+                            <th>สาขา</th>
                             <th>รหัสสินค้า / บาร์โค้ด</th>
                             <th>ชื่อสินค้า (PRODUCT DETAILS)</th>
                             <th>กลุ่ม / ขอบเขต</th>
                             <th style="text-align: right;">ยอดระบบ</th>
-                            <th style="text-align: center;">นับจริง</th>
+                            <th style="text-align: center;">นับจริงรวม</th>
                             <th style="text-align: right;">ผลต่าง</th>
-                            <th>สถานะ</th>
+                            <th>สถานะ / ผู้นับ</th>
                             <th>หมายเหตุ</th>
                         </tr>
                     </thead>
@@ -360,30 +376,106 @@
 
     <footer>
         <div class="footer-stats">
+            <div><span class="stat-label">สาขา:</span><span class="stat-val" id="footerBranch">รวมทุกสาขา</span></div>
             <div><span class="stat-label">ทีม/ผู้ตรวจนับ:</span><span class="stat-val" id="footerStaff">-</span></div>
             <div><span class="stat-label">รวมยอดในระบบ:</span><span class="stat-val" id="footerSysUnits">0</span></div>
             <div><span class="stat-label">รวมยอดนับจริง:</span><span class="stat-val" id="footerActualUnits" style="color: #10b981;">0</span></div>
         </div>
-        <div>© BIKE ZONE CO., LTD. - STOCK AUDIT SYSTEM</div>
+        <div>© BIKE ZONE CO., LTD. - REAL-TIME MULTI-USER STOCK AUDIT</div>
     </footer>
 
     <script>
         const SHEET_ID = '1XQ84rx5xxx0aeSudbPGmNJy5lADgj5QXHjCjGgigdkQ';
         const GID = '1453177555';
+        const FIREBASE_URL = 'https://bikezone-stock-default-rtdb.asia-southeast1.firebasedatabase.app';
 
         let stockList = [];
         let filteredList = [];
-        let auditRecords = JSON.parse(localStorage.getItem('bikezone_audit_v2') || '{}');
+        let auditRecords = {};
+        let selectedBranch = 'ALL';
         let currentPage = 1;
         let html5QrCode = null;
         let isCameraRunning = false;
-        let pendingBarcode = ''; // เก็บรหัสบาร์โค้ดที่กล้องจับได้ รอผู้ใช้กดปุ่มยืนยัน
+        let pendingBarcode = '';
+        let sseStream = null;
+        let lastActiveRowId = '';
 
         document.getElementById('teamCodeInput').value = localStorage.getItem('bz_team') || '';
         document.getElementById('staffNameInput').value = localStorage.getItem('bz_staff') || '';
         document.getElementById('observerNameInput').value = localStorage.getItem('bz_observer') || '';
         document.getElementById('auditDateInput').value = localStorage.getItem('bz_date') || new Date().toISOString().slice(0, 10);
         updateFooterStaff();
+
+        // เชื่อมต่อ Real-Time Stream — ทันทีที่คนใดคนหนึ่งกดนับ ยอดจะเด้งขึ้นหน้าจอทุกคนพร้อมกัน
+        function connectRealtimeStream() {
+            const badge = document.getElementById('realtimeStatusBadge');
+            if (sseStream) {
+                sseStream.close();
+                sseStream = null;
+            }
+
+            try {
+                sseStream = new EventSource(`${FIREBASE_URL}/audit_records.json`);
+
+                sseStream.addEventListener('put', (e) => {
+                    const msg = JSON.parse(e.data);
+                    if (msg.path === '/') {
+                        auditRecords = msg.data || {};
+                    } else {
+                        const rowKey = msg.path.replace(/^\//, '');
+                        if (msg.data === null) delete auditRecords[rowKey];
+                        else auditRecords[rowKey] = msg.data;
+                    }
+                    syncExtraItemsFromRecords();
+                    applyFilters();
+                    if (lastActiveRowId) {
+                        const activeItem = stockList.find(i => i.rowId === lastActiveRowId);
+                        if (activeItem) updateLastScanCard(activeItem, auditRecords[lastActiveRowId]);
+                    }
+                    badge.innerHTML = '<span style="color:#10b981; font-weight:700;">🟢 ออนไลน์ Real-Time (เห็นยอดทุกคนพร้อมกัน)</span>';
+                });
+
+                sseStream.addEventListener('patch', (e) => {
+                    const msg = JSON.parse(e.data);
+                    if (msg.path === '/' && msg.data) {
+                        Object.assign(auditRecords, msg.data);
+                    } else if (msg.data) {
+                        const rowKey = msg.path.replace(/^\//, '');
+                        auditRecords[rowKey] = { ...(auditRecords[rowKey] || {}), ...msg.data };
+                    }
+                    syncExtraItemsFromRecords();
+                    applyFilters();
+                    if (lastActiveRowId) {
+                        const activeItem = stockList.find(i => i.rowId === lastActiveRowId);
+                        if (activeItem) updateLastScanCard(activeItem, auditRecords[lastActiveRowId]);
+                    }
+                });
+
+                sseStream.onerror = () => {
+                    badge.innerHTML = '<span style="color:#f59e0b; font-weight:700;">🟡 กำลังเชื่อมต่อ Real-time ใหม่...</span>';
+                };
+            } catch (err) {
+                badge.innerHTML = '<span style="color:#ef4444; font-weight:700;">❌ เชื่อมต่อขัดข้อง</span>';
+            }
+        }
+
+        function syncExtraItemsFromRecords() {
+            Object.keys(auditRecords).forEach(key => {
+                if (key.startsWith('EXTRA_') && !stockList.some(i => i.rowId === key)) {
+                    const rec = auditRecords[key];
+                    stockList.unshift({
+                        rowId: key,
+                        branch: rec.branch || 'CNX',
+                        code: rec.rawCode || key.replace('EXTRA_', ''),
+                        barcode: rec.rawCode || '',
+                        ref1: '', ref2: '',
+                        name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
+                        brand: '-', group: 'นอกระบบ', unit: 'ชิ้น',
+                        sysQty: 0, scope: 'นอกระบบ', size: '', color: '', shelf: '-'
+                    });
+                }
+            });
+        }
 
         function saveMeta() {
             localStorage.setItem('bz_team', document.getElementById('teamCodeInput').value.trim());
@@ -497,6 +589,7 @@
             const idxSize = findCol(['ขนาด'], 11);
             const idxColor = findCol(['สี'], 12);
             const idxShelf = findCol(['ช่วงไซส์', 'ช่วงราคา'], 13);
+            const idxBranch = findCol(['สาขา'], 23);
 
             const parsed = [];
             rows.slice(headerIdx + 1).forEach((r, i) => {
@@ -507,8 +600,11 @@
 
                 const rowId = `ROW_${i + 1}`;
                 const sysQty = parseFloat(String(r[idxSysQty] || '0').replace(/,/g, '')) || 0;
+                const branch = String(r[idxBranch] || 'CNX').trim().toUpperCase();
+
                 parsed.push({
                     rowId: rowId,
+                    branch: branch,
                     code: code || '-',
                     barcode: String(r[idxBarcode] || '').trim(),
                     ref1: String(r[idxRef1] || '').trim(),
@@ -525,45 +621,52 @@
                 });
             });
 
-            Object.keys(auditRecords).forEach(key => {
-                if (key.startsWith('EXTRA_')) {
-                    const rec = auditRecords[key];
-                    parsed.unshift({
-                        rowId: key,
-                        code: rec.rawCode || key,
-                        barcode: rec.rawCode || '',
-                        ref1: '', ref2: '',
-                        name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
-                        brand: '-',
-                        group: 'นอกระบบ',
-                        unit: 'ชิ้น',
-                        sysQty: 0,
-                        scope: 'นอกระบบ',
-                        size: '', color: '',
-                        shelf: '-'
-                    });
-                }
-            });
-
             stockList = parsed;
+            syncExtraItemsFromRecords();
+            renderBranchTabs();
+            populateDropdowns();
+            applyFilters();
+        }
+
+        function renderBranchTabs() {
+            const counts = { ALL: stockList.length };
+            stockList.forEach(i => { counts[i.branch] = (counts[i.branch] || 0) + 1; });
+            const branchNames = { 'ALL': 'รวมทุกสาขา', 'CNX': 'สาขาเชียงใหม่ (CNX)', 'HQ': 'สำนักงานใหญ่ (HQ)', 'BKK': 'สาขากรุงเทพ (BKK)' };
+            const keys = ['ALL', ...Object.keys(counts).filter(k => k !== 'ALL').sort()];
+
+            document.getElementById('branchTabsContainer').innerHTML = keys.map(k => `
+                <button class="branch-btn ${selectedBranch === k ? 'active' : ''}" onclick="setBranchFilter('${k}')">
+                    <i class="fa-solid ${k === 'ALL' ? 'fa-building' : 'fa-store'}"></i>
+                    ${branchNames[k] || k} (${(counts[k] || 0).toLocaleString()})
+                </button>
+            `).join('');
+        }
+
+        function setBranchFilter(branch) {
+            selectedBranch = branch;
+            const branchNames = { 'ALL': 'รวมทุกสาขา', 'CNX': 'สาขาเชียงใหม่ (CNX)', 'HQ': 'สำนักงานใหญ่ (HQ)', 'BKK': 'สาขากรุงเทพ (BKK)' };
+            document.getElementById('footerBranch').innerText = branchNames[branch] || branch;
+            currentPage = 1;
+            renderBranchTabs();
             populateDropdowns();
             applyFilters();
         }
 
         function populateDropdowns() {
-            const groups = [...new Set(stockList.map(i => i.group))].filter(Boolean).sort();
+            const baseList = selectedBranch === 'ALL' ? stockList : stockList.filter(i => i.branch === selectedBranch);
+            const groups = [...new Set(baseList.map(i => i.group))].filter(Boolean).sort();
             const gSel = document.getElementById('groupFilter');
             const curG = gSel.value;
             gSel.innerHTML = `<option value="">ทุกกลุ่มสินค้า (${groups.length})</option>` +
                 groups.map(g => `<option value="${g}">${g}</option>`).join('');
-            gSel.value = curG;
+            gSel.value = groups.includes(curG) ? curG : '';
 
-            const scopes = [...new Set(stockList.map(i => i.scope))].filter(Boolean).sort();
+            const scopes = [...new Set(baseList.map(i => i.scope))].filter(Boolean).sort();
             const sSel = document.getElementById('scopeFilter');
             const curS = sSel.value;
             sSel.innerHTML = `<option value="">ทุกขอบเขต (${scopes.length})</option>` +
                 scopes.map(s => `<option value="${s}">${s}</option>`).join('');
-            sSel.value = curS;
+            sSel.value = scopes.includes(curS) ? curS : '';
         }
 
         async function startCamera() {
@@ -586,13 +689,12 @@
 
                 const devices = await Html5Qrcode.getCameras();
                 if (!devices || devices.length === 0) {
-                    alert('ไม่พบกล้องในอุปกรณ์นี้ กรุณาตรวจสอบสิทธิ์การเข้าถึงกล้องของเบราว์เซอร์');
+                    alert('ไม่พบกล้องในอุปกรณ์นี้ กรุณาตรวจสอบสิทธิ์การเข้าถึงกล้อง');
                     return;
                 }
 
                 const camSelect = document.getElementById('cameraSelect');
                 camSelect.innerHTML = devices.map((d, idx) => `<option value="${d.id}">${d.label || 'กล้องตัวที่ ' + (idx + 1)}</option>`).join('');
-                
                 const backCam = devices.find(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear') || d.label.toLowerCase().includes('หลัง'));
                 if (backCam) camSelect.value = backCam.id;
 
@@ -602,7 +704,7 @@
 
                 await runScannerWithId(camSelect.value);
             } catch (err) {
-                alert('ไม่สามารถเปิดกล้องได้: ' + err + '\n(กรุณากดอนุญาตสิทธิ์กล้องที่แถบ URL ด้านบน)');
+                alert('ไม่สามารถเปิดกล้องได้: ' + err);
             }
         }
 
@@ -621,7 +723,6 @@
                     experimentalFeatures: { useBarCodeDetectorIfSupported: true }
                 },
                 (decodedText) => {
-                    // เมื่อกล้องอ่านบาร์โค้ดได้ จะยังไม่บวกยอด แต่จะแสดงในปุ่มกดยืนยันเพื่อกันลั่น
                     const code = decodedText.trim();
                     if (code && code !== pendingBarcode) {
                         setDetectedBarcode(code);
@@ -632,15 +733,21 @@
             isCameraRunning = true;
         }
 
-        function setDetectedBarcode(code) {
-            pendingBarcode = code;
+        function findItemByCode(code) {
             const q = code.toLowerCase();
-            const found = stockList.find(i =>
+            const branchPool = selectedBranch === 'ALL' ? stockList : stockList.filter(i => i.branch === selectedBranch);
+            const matcher = i =>
                 i.barcode.toLowerCase() === q ||
                 i.code.toLowerCase() === q ||
                 i.ref1.toLowerCase() === q ||
-                i.ref2.toLowerCase() === q
-            );
+                i.ref2.toLowerCase() === q;
+            return branchPool.find(matcher) || stockList.find(matcher);
+        }
+
+        function setDetectedBarcode(code) {
+            pendingBarcode = code;
+            const found = findItemByCode(code);
+            const curQty = found && auditRecords[found.rowId] ? auditRecords[found.rowId].qty : 0;
 
             const box = document.getElementById('triggerBox');
             const btn = document.getElementById('confirmScanBtn');
@@ -650,7 +757,7 @@
 
             document.getElementById('detectedCodeText').innerText = `✅ พบบาร์โค้ด: ${code}`;
             document.getElementById('detectedProdName').innerText = found
-                ? `${found.name} (ยอดระบบ: ${found.sysQty} ${found.unit})`
+                ? `[${found.branch}] ${found.name} (ระบบ: ${found.sysQty} | นับแล้ว: ${curQty})`
                 : '⚠️ ไม่พบในฐานข้อมูลหลัก (กดปุ่มด้านล่างเพื่อบันทึกเป็นรายการนอกระบบ)';
             btn.innerHTML = `<i class="fa-solid fa-check-circle"></i> กดยืนยันนับ +1 (${found ? found.code : code})`;
             playBeep('detect');
@@ -697,13 +804,7 @@
         }
 
         function handleScannedCode(scanned) {
-            const q = scanned.toLowerCase();
-            let item = stockList.find(i =>
-                i.barcode.toLowerCase() === q ||
-                i.code.toLowerCase() === q ||
-                i.ref1.toLowerCase() === q ||
-                i.ref2.toLowerCase() === q
-            );
+            let item = findItemByCode(scanned);
 
             if (!item) {
                 const extraId = 'EXTRA_' + scanned;
@@ -711,17 +812,13 @@
                 if (!item) {
                     item = {
                         rowId: extraId,
+                        branch: selectedBranch === 'ALL' ? 'CNX' : selectedBranch,
                         code: scanned,
                         barcode: scanned,
                         ref1: '', ref2: '',
                         name: '⚠️ สินค้าไม่พบในฐานข้อมูลหลัก',
-                        brand: '-',
-                        group: 'นอกระบบ',
-                        unit: 'ชิ้น',
-                        sysQty: 0,
-                        scope: 'นอกระบบ',
-                        size: '', color: '',
-                        shelf: '-'
+                        brand: '-', group: 'นอกระบบ', unit: 'ชิ้น',
+                        sysQty: 0, scope: 'นอกระบบ', size: '', color: '', shelf: '-'
                     };
                     stockList.unshift(item);
                 }
@@ -730,27 +827,56 @@
             processCount(item.rowId, 1, scanned);
         }
 
-        function processCount(rowId, delta, rawCode = '') {
+        async function pushRecordToCloud(rowId, recordData) {
+            try {
+                if (recordData === null) {
+                    await fetch(`${FIREBASE_URL}/audit_records/${encodeURIComponent(rowId)}.json`, { method: 'DELETE' });
+                } else {
+                    await fetch(`${FIREBASE_URL}/audit_records/${encodeURIComponent(rowId)}.json`, {
+                        method: 'PUT',
+                        body: JSON.stringify(recordData)
+                    });
+                }
+            } catch (e) {
+                console.warn('Realtime sync error:', e);
+            }
+        }
+
+        async function processCount(rowId, delta, rawCode = '') {
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
 
+            // ดึงยอดล่าสุดของรายการนั้นจาก Firebase ก่อนบวก เพื่อไม่ให้ทับกับเพื่อนที่เพิ่งกดพร้อมกัน
+            try {
+                const res = await fetch(`${FIREBASE_URL}/audit_records/${encodeURIComponent(rowId)}.json`);
+                const latest = await res.json();
+                if (latest) auditRecords[rowId] = latest;
+            } catch (e) {}
+
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            const newQty = Math.max(0, prev.qty + delta);
+            const newQty = Math.max(0, (Number(prev.qty) || 0) + delta);
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+            const whoLabel = (team ? `[${team}] ` : '') + staff;
 
             if (newQty === 0 && !prev.note && !rowId.startsWith('EXTRA_')) {
                 delete auditRecords[rowId];
+                await pushRecordToCloud(rowId, null);
             } else {
-                auditRecords[rowId] = {
+                const newRec = {
                     qty: newQty,
                     note: prev.note || '',
                     rawCode: rawCode || item.code,
-                    staff: document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ',
+                    branch: item.branch,
+                    staff: whoLabel,
                     time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                 };
+                auditRecords[rowId] = newRec;
+                await pushRecordToCloud(rowId, newRec);
             }
 
-            localStorage.setItem('bikezone_audit_v2', JSON.stringify(auditRecords));
-            updateLastScanCard(item, newQty);
+            lastActiveRowId = rowId;
+            updateLastScanCard(item, auditRecords[rowId]);
 
             if (delta > 0) {
                 const isUnknown = rowId.startsWith('EXTRA_');
@@ -761,38 +887,51 @@
             applyFilters();
         }
 
-        function setExactMatch(rowId) {
+        async function setExactMatch(rowId) {
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            auditRecords[rowId] = {
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+
+            const newRec = {
                 qty: item.sysQty,
                 note: prev.note || '',
                 rawCode: item.code,
-                staff: document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ',
+                branch: item.branch,
+                staff: (team ? `[${team}] ` : '') + staff,
                 time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             };
-            localStorage.setItem('bikezone_audit_v2', JSON.stringify(auditRecords));
-            updateLastScanCard(item, item.sysQty);
+            auditRecords[rowId] = newRec;
+            lastActiveRowId = rowId;
+            await pushRecordToCloud(rowId, newRec);
+
+            updateLastScanCard(item, newRec);
             playBeep('ok');
             applyFilters();
         }
 
-        function saveRowNote(rowId, noteText) {
+        async function saveRowNote(rowId, noteText) {
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            auditRecords[rowId] = {
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+
+            const newRec = {
                 ...prev,
                 note: noteText,
                 rawCode: item.code,
-                staff: document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ',
+                branch: item.branch,
+                staff: (team ? `[${team}] ` : '') + staff,
                 time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             };
-            localStorage.setItem('bikezone_audit_v2', JSON.stringify(auditRecords));
+            auditRecords[rowId] = newRec;
+            await pushRecordToCloud(rowId, newRec);
         }
 
-        function updateLastScanCard(item, actualQty) {
+        function updateLastScanCard(item, rec) {
+            const actualQty = rec ? (Number(rec.qty) || 0) : 0;
             const diff = actualQty - item.sysQty;
             const isUnknown = item.rowId.startsWith('EXTRA_');
             const box = document.getElementById('lastScanBox');
@@ -801,11 +940,11 @@
             document.getElementById('scanCodeLabel').innerText = `รหัสสินค้า: ${item.code}`;
             document.getElementById('scanProdName').innerText = item.name;
             document.getElementById('scanMetaInfo').style.display = 'flex';
+            document.getElementById('scanBranchTag').innerText = `สาขา: ${item.branch}`;
             document.getElementById('scanBarcodeTag').innerText = `บาร์โค้ด: ${item.barcode || '-'}`;
             document.getElementById('scanGroup').innerText = `กลุ่ม: ${item.group}`;
             document.getElementById('scanScope').innerText = `ขอบเขต: ${item.scope}`;
-            document.getElementById('scanShelf').innerText = `ช่วงไซส์: ${item.shelf}`;
-            document.getElementById('lastScanTime').innerText = `อัปเดตเมื่อ ${new Date().toLocaleTimeString('th-TH')}`;
+            document.getElementById('scanWhoTag').innerText = rec ? `นับล่าสุดโดย: ${rec.staff} (${rec.time})` : 'นับล่าสุดโดย: -';
 
             document.getElementById('scanSysQty').innerText = item.sysQty;
             document.getElementById('scanActualQty').innerText = actualQty;
@@ -826,8 +965,10 @@
             const st = document.getElementById('statusFilter').value;
 
             filteredList = stockList.filter(item => {
+                if (selectedBranch !== 'ALL' && item.branch !== selectedBranch) return false;
+
                 const rec = auditRecords[item.rowId];
-                const actual = rec ? rec.qty : 0;
+                const actual = rec ? (Number(rec.qty) || 0) : 0;
                 const isAudited = rec !== undefined;
                 const diff = actual - item.sysQty;
 
@@ -865,17 +1006,19 @@
         }
 
         function updateKPIs() {
-            const totalSku = stockList.length;
+            const branchItems = selectedBranch === 'ALL' ? stockList : stockList.filter(i => i.branch === selectedBranch);
+            const totalSku = branchItems.length;
             let auditedCount = 0, matchedCount = 0, shortCount = 0, overCount = 0;
             let sumSys = 0, sumActual = 0;
 
-            stockList.forEach(item => {
+            branchItems.forEach(item => {
                 sumSys += item.sysQty;
                 const rec = auditRecords[item.rowId];
                 if (rec) {
+                    const qty = Number(rec.qty) || 0;
                     auditedCount++;
-                    sumActual += rec.qty;
-                    const diff = rec.qty - item.sysQty;
+                    sumActual += qty;
+                    const diff = qty - item.sysQty;
                     if (diff === 0) matchedCount++;
                     else if (diff < 0) shortCount++;
                     else overCount++;
@@ -899,11 +1042,11 @@
             const pageData = filteredList.slice(start, start + rowsPerPage);
 
             if (pageData.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding: 24px; color: #94a3b8;">ไม่พบรายการสินค้า</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 24px; color: #94a3b8;">ไม่พบรายการสินค้า</td></tr>';
             } else {
                 tbody.innerHTML = pageData.map(item => {
                     const rec = auditRecords[item.rowId];
-                    const actual = rec ? rec.qty : 0;
+                    const actual = rec ? (Number(rec.qty) || 0) : 0;
                     const diff = actual - item.sysQty;
 
                     let badgeHtml = '<span class="badge badge-wait">ยังไม่นับ</span>';
@@ -921,6 +1064,7 @@
 
                     return `
                         <tr>
+                            <td><span class="badge-branch">${item.branch}</span></td>
                             <td>
                                 <div style="font-weight:700; color:#0284c7;">${item.code}</div>
                                 ${item.barcode ? `<div style="font-size:10px; color:#64748b;"><i class="fa-solid fa-barcode"></i> ${item.barcode}</div>` : ''}
@@ -939,13 +1083,16 @@
                                     <button class="qty-btn" onclick="processCount('${item.rowId}', -1)">-</button>
                                     <span style="font-weight:800; font-size:14px; min-width:24px; color:${rec ? '#10b981' : '#94a3b8'};">${actual}</span>
                                     <button class="qty-btn" onclick="processCount('${item.rowId}', 1)">+</button>
-                                    <button class="btn-match-row" onclick="setExactMatch('${item.rowId}')" title="กดเพื่อให้ยอดนับตรงกับระบบ">✓ ตรง</button>
+                                    <button class="btn-match-row" onclick="setExactMatch('${item.rowId}')">✓ ตรง</button>
                                 </div>
                             </td>
                             <td style="text-align:right; font-weight:700; color:${!rec ? '#94a3b8' : (diff===0 ? '#10b981' : '#ef4444')};">
                                 ${rec ? (diff > 0 ? '+' + diff : diff) : '-'}
                             </td>
-                            <td>${badgeHtml}</td>
+                            <td>
+                                ${badgeHtml}
+                                ${rec && rec.staff ? `<div style="font-size:10px; color:#64748b; margin-top:2px;">${rec.staff}</div>` : ''}
+                            </td>
                             <td>
                                 <input type="text" class="form-control" style="padding: 4px 8px; font-size: 11px; min-width: 120px;" 
                                     placeholder="หมายเหตุ..." value="${rec ? (rec.note || '') : ''}" 
@@ -980,20 +1127,20 @@
 
         function exportAuditCSV() {
             const team = document.getElementById('teamCodeInput').value.trim() || '-';
-            const staff = document.getElementById('staffNameInput').value.trim() || '-';
             const observer = document.getElementById('observerNameInput').value.trim() || '-';
             const auditDate = document.getElementById('auditDateInput').value || '-';
 
-            const headers = ['วันที่ตรวจนับ', 'รหัสทีม', 'ผู้ตรวจนับ', 'ผู้สังเกต', 'รหัสสินค้า', 'ชื่อบาร์โค้ด', 'ชื่อสินค้า', 'กลุ่ม', 'ขอบเขต', 'ยอดในระบบ', 'นับได้จริง', 'ผลต่าง', 'สถานะ', 'หมายเหตุ', 'เวลา'];
+            const headers = ['วันที่ตรวจนับ', 'สาขา', 'รหัสทีม', 'ผู้ตรวจนับล่าสุด', 'ผู้สังเกต', 'รหัสสินค้า', 'ชื่อบาร์โค้ด', 'ชื่อสินค้า', 'กลุ่ม', 'ขอบเขต', 'ยอดในระบบ', 'นับได้จริงรวม', 'ผลต่าง', 'สถานะ', 'หมายเหตุ', 'เวลา'];
             const rows = [headers];
 
-            stockList.forEach(item => {
+            filteredList.forEach(item => {
                 const rec = auditRecords[item.rowId];
-                const actual = rec ? rec.qty : 0;
+                const actual = rec ? (Number(rec.qty) || 0) : 0;
                 const diff = actual - item.sysQty;
                 const status = !rec ? 'ยังไม่นับ' : (diff === 0 ? 'ตรงตามระบบ' : (diff < 0 ? 'ขาด' : 'เกิน'));
                 rows.push([
-                    `"${auditDate}"`, `"${team}"`, `"${staff}"`, `"${observer}"`,
+                    `"${auditDate}"`, `"${item.branch}"`, `"${team}"`,
+                    `"${rec ? (rec.staff || '-') : '-'}"`, `"${observer}"`,
                     `"${item.code}"`, `"${item.barcode}"`,
                     `"${item.name.replace(/"/g, '""')}"`,
                     `"${item.group}"`, `"${item.scope}"`,
@@ -1008,14 +1155,14 @@
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `Bikezone_Stock_Audit_${auditDate}.csv`;
+            link.download = `Bikezone_Stock_Audit_${selectedBranch}_${auditDate}.csv`;
             link.click();
         }
 
-        function resetAllCounts() {
-            if (confirm('ยืนยันการล้างยอดตรวจนับทั้งหมดเพื่อเริ่มรอบใหม่ใช่หรือไม่?')) {
+        async function resetAllCounts() {
+            if (confirm('ยืนยันการล้างยอดตรวจนับทั้งหมด (รวมถึงยอดที่ซิงค์ร่วมกับทีมงานทุกคน) ใช่หรือไม่?')) {
                 auditRecords = {};
-                localStorage.removeItem('bikezone_audit_v2');
+                await fetch(`${FIREBASE_URL}/audit_records.json`, { method: 'DELETE' });
                 clearDetectedBarcode();
                 document.getElementById('lastScanBox').className = 'last-scan-box';
                 document.getElementById('scanCodeLabel').innerText = 'พร้อมตรวจนับสต๊อก...';
@@ -1029,6 +1176,7 @@
         }
 
         loadStockData();
+        connectRealtimeStream();
     </script>
 </body>
 </html>
