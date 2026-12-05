@@ -64,8 +64,11 @@
         .branch-btn:hover { border-color: #1e3a8a; color: #1e3a8a; }
         .branch-btn.active { background: #1e3a8a; color: #ffffff; border-color: #1e3a8a; box-shadow: 0 4px 10px rgba(30, 58, 138, 0.2); }
 
-        .meta-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #ffffff; padding: 14px 20px; border-radius: 10px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
+        .meta-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #ffffff; padding: 14px 20px; border-radius: 10px; border: 2px solid var(--border-color); box-shadow: var(--card-shadow); transition: border-color 0.2s; }
+        .meta-bar.missing-alert { border-color: var(--accent-red); background: #fef2f2; }
         .meta-field label { display: block; font-size: 11px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase; }
+        .req-star { color: var(--accent-red); font-weight: 800; }
+        .input-missing { border-color: var(--accent-red) !important; background-color: #fff1f2 !important; }
 
         .scanner-grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
         .card { background-color: var(--card-bg); border-radius: 10px; padding: 20px 24px; border: 1px solid var(--border-color); box-shadow: var(--card-shadow); }
@@ -132,16 +135,16 @@
         .btn-match-row { padding: 4px 8px; border-radius: 6px; border: 1px solid #bbf7d0; background: #f0fdf4; color: #166534; font-size: 11px; font-weight: 700; cursor: pointer; }
         .btn-match-row:hover { background: #10b981; color: #ffffff; }
 
-        /* Scan Popup Modal */
+        /* Modals */
         .modal-backdrop {
-            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
-            backdrop-filter: blur(3px); z-index: 999;
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px); z-index: 999;
             display: none; align-items: center; justify-content: center; padding: 16px;
         }
         .modal-backdrop.open { display: flex; }
         .modal-card {
             background: #ffffff; width: 100%; max-width: 460px; border-radius: 16px;
-            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3); overflow: hidden;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); overflow: hidden;
             animation: popIn 0.16s ease-out;
         }
         @keyframes popIn {
@@ -160,18 +163,12 @@
         .modal-prod-title { font-size: 17px; font-weight: 800; color: #0f172a; margin: 4px 0 8px; line-height: 1.35; }
         .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11px; }
         .modal-tags span { background: #ffffff; border: 1px solid #cbd5e1; padding: 2px 8px; border-radius: 5px; font-weight: 600; color: #475569; }
-        .modal-stats-row {
-            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
-        }
-        .modal-stat-pill {
-            background: #f1f5f9; border-radius: 8px; padding: 10px 12px; text-align: center;
-        }
+        .modal-stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .modal-stat-pill { background: #f1f5f9; border-radius: 8px; padding: 10px 12px; text-align: center; }
         .modal-qty-section {
             background: #ecfdf5; border: 2px solid #6ee7b7; border-radius: 12px; padding: 14px; text-align: center;
         }
-        .modal-qty-controls {
-            display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0;
-        }
+        .modal-qty-controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0; }
         .modal-step-btn {
             width: 46px; height: 46px; border-radius: 10px; border: 1px solid #cbd5e1;
             background: #ffffff; font-size: 20px; font-weight: 800; color: #0f172a; cursor: pointer;
@@ -192,6 +189,9 @@
             padding: 14px 20px; background: #f8fafc; border-top: 1px solid var(--border-color);
             display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px;
         }
+
+        .setup-field label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        .setup-error { color: var(--accent-red); font-size: 12px; font-weight: 700; display: none; background: #fef2f2; padding: 8px 12px; border-radius: 6px; border: 1px solid #fecaca; }
 
         .pagination-container { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 11px; color: var(--text-muted); font-weight: 600; flex-wrap: wrap; gap: 10px; }
         .pagination-btns { display: flex; gap: 4px; }
@@ -221,6 +221,7 @@
             </div>
         </div>
         <div class="header-actions">
+            <button class="btn btn-outline" onclick="openSetupModal(true)"><i class="fa-solid fa-user-pen"></i> ข้อมูลทีมนับ</button>
             <button class="btn btn-outline" onclick="loadStockData()"><i class="fa-solid fa-rotate"></i> Sync Sheets</button>
             <button class="btn btn-green" onclick="exportAuditCSV()"><i class="fa-solid fa-file-excel"></i> ส่งออก Excel / CSV</button>
             <button class="btn btn-danger" onclick="resetAllCounts()"><i class="fa-solid fa-trash-can"></i> ล้างยอดนับ</button>
@@ -232,21 +233,21 @@
             <button class="branch-btn active" onclick="setBranchFilter('ALL')">รวมทุกสาขา (0)</button>
         </div>
 
-        <div class="meta-bar">
+        <div class="meta-bar" id="metaBarContainer">
             <div class="meta-field">
-                <label>รหัสทีม (เช่น T1)</label>
-                <input type="text" id="teamCodeInput" class="form-control" placeholder="ระบุรหัสทีม..." onchange="saveMeta()">
+                <label>รหัสทีม (เช่น T1) <span class="req-star">*</span></label>
+                <input type="text" id="teamCodeInput" class="form-control" placeholder="บังคับระบุรหัสทีม..." oninput="saveMeta()">
             </div>
             <div class="meta-field">
-                <label>ชื่อผู้ตรวจนับ</label>
-                <input type="text" id="staffNameInput" class="form-control" placeholder="ระบุชื่อผู้ตรวจนับ..." onchange="saveMeta()">
+                <label>ชื่อผู้ตรวจนับ <span class="req-star">*</span></label>
+                <input type="text" id="staffNameInput" class="form-control" placeholder="บังคับระบุชื่อผู้ตรวจนับ..." oninput="saveMeta()">
             </div>
             <div class="meta-field">
-                <label>ชื่อผู้สังเกต</label>
-                <input type="text" id="observerNameInput" class="form-control" placeholder="ระบุชื่อผู้สังเกต..." onchange="saveMeta()">
+                <label>ชื่อผู้สังเกต <span class="req-star">*</span></label>
+                <input type="text" id="observerNameInput" class="form-control" placeholder="บังคับระบุชื่อผู้สังเกต..." oninput="saveMeta()">
             </div>
             <div class="meta-field">
-                <label>วันที่ตรวจนับ</label>
+                <label>วันที่ตรวจนับ <span class="req-star">*</span></label>
                 <input type="date" id="auditDateInput" class="form-control" onchange="saveMeta()">
             </div>
         </div>
@@ -254,7 +255,7 @@
         <div class="scanner-grid">
             <div class="card">
                 <div class="card-header">
-                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER (สแกนบาร์โค้ด)</span>
+                    <span><i class="fa-solid fa-camera"></i> BARCODE SCANNER </span>
                     <span id="dbStatusBadge" style="font-size: 11px; color: var(--accent-cyan);">⏳ กำลังโหลด...</span>
                 </div>
                 <div class="camera-box">
@@ -272,7 +273,7 @@
 
                 <div class="scan-hint-bar">
                     <i class="fa-solid fa-bolt" style="font-size:15px;"></i>
-                    <span>เมื่อสแกนบาร์โค้ดติด หน้าต่างข้อมูลสินค้าและช่องพิมพ์จำนวนบวกเพิ่มจะเด้งขึ้นมาอัตโนมัติ</span>
+                    <span>เมื่อสแกนบาร์โค้ดติด หน้าต่างข้อมูลสินค้าและช่องพิมพ์จำนวนบวกเพิ่มจะเด้งขึ้นมาอัตโนมัติ (กล้องจะพักชั่วคราวไม่สแกนซ้ำ)</span>
                 </div>
 
                 <div class="manual-bar">
@@ -422,6 +423,47 @@
         </div>
     </div>
 
+    <!-- Modal บังคับกรอกข้อมูลทีมงานก่อนเริ่มงาน -->
+    <div class="modal-backdrop" id="setupProfileModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:15px;">
+                    <i class="fa-solid fa-id-card-clip" style="color:var(--accent-cyan);"></i>
+                    <span>ลงทะเบียนทีมตรวจนับก่อนเริ่มงาน</span>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div style="font-size:12px; color:#475569; background:#f0f9ff; padding:10px 12px; border-radius:8px; border:1px solid #bae6fd;">
+                    กรุณากรอกข้อมูลทีมงานให้ครบทั้ง 4 ช่องก่อนเริ่มสแกนหรือนับสต๊อก (ข้อมูลนี้จะถูกบันทึกติดไปกับทุกรายการและแสดงในไฟล์ Excel ที่ส่งออก)
+                </div>
+                <div class="setup-field">
+                    <label>1. รหัสทีม (เช่น T1) <span class="req-star">*</span></label>
+                    <input type="text" id="setupTeamInput" class="form-control" placeholder="ระบุรหัสทีม เช่น T1, T2...">
+                </div>
+                <div class="setup-field">
+                    <label>2. ชื่อผู้ตรวจนับ <span class="req-star">*</span></label>
+                    <input type="text" id="setupStaffInput" class="form-control" placeholder="ระบุชื่อผู้ตรวจนับ...">
+                </div>
+                <div class="setup-field">
+                    <label>3. ชื่อผู้สังเกต <span class="req-star">*</span></label>
+                    <input type="text" id="setupObserverInput" class="form-control" placeholder="ระบุชื่อผู้สังเกต...">
+                </div>
+                <div class="setup-field">
+                    <label>4. วันที่ตรวจนับ <span class="req-star">*</span></label>
+                    <input type="date" id="setupDateInput" class="form-control">
+                </div>
+                <div class="setup-error" id="setupErrorBox">
+                    ⚠️ กรุณากรอกข้อมูลให้ครบทุกช่องก่อนเริ่มทำงาน
+                </div>
+            </div>
+            <div class="modal-footer" style="grid-template-columns: 1fr;">
+                <button type="button" class="btn btn-green" style="justify-content:center; padding:13px; font-size:15px;" onclick="submitSetupModal()">
+                    <i class="fa-solid fa-circle-check"></i> บันทึกข้อมูลและเริ่มทำงาน
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Popup Modal สำหรับแสดงรายละเอียดสินค้าและใส่จำนวนบวกเพิ่ม -->
     <div class="modal-backdrop" id="scanQtyModal">
         <div class="modal-card">
@@ -489,7 +531,7 @@
     <footer>
         <div class="footer-stats">
             <div><span class="stat-label">สาขา:</span><span class="stat-val" id="footerBranch">รวมทุกสาขา</span></div>
-            <div><span class="stat-label">ทีม/ผู้ตรวจนับ:</span><span class="stat-val" id="footerStaff">-</span></div>
+            <div><span class="stat-label">ทีม/ผู้ตรวจนับ/ผู้สังเกต:</span><span class="stat-val" id="footerStaff">-</span></div>
             <div><span class="stat-label">รวมยอดในระบบ:</span><span class="stat-val" id="footerSysUnits">0</span></div>
             <div><span class="stat-label">รวมยอดนับจริง:</span><span class="stat-val" id="footerActualUnits" style="color: #10b981;">0</span></div>
         </div>
@@ -532,6 +574,96 @@
         document.getElementById('observerNameInput').value = localStorage.getItem('bz_observer') || '';
         document.getElementById('auditDateInput').value = localStorage.getItem('bz_date') || getThaiDateISO();
         updateFooterStaff();
+        validateMetaInputs();
+
+        function isMetaComplete() {
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim();
+            const observer = document.getElementById('observerNameInput').value.trim();
+            const dateVal = document.getElementById('auditDateInput').value.trim();
+            return Boolean(team && staff && observer && dateVal);
+        }
+
+        function validateMetaInputs() {
+            const fields = [
+                document.getElementById('teamCodeInput'),
+                document.getElementById('staffNameInput'),
+                document.getElementById('observerNameInput'),
+                document.getElementById('auditDateInput')
+            ];
+            let hasMissing = false;
+            fields.forEach(el => {
+                if (!el.value.trim()) {
+                    el.classList.add('input-missing');
+                    hasMissing = true;
+                } else {
+                    el.classList.remove('input-missing');
+                }
+            });
+            const bar = document.getElementById('metaBarContainer');
+            if (hasMissing) bar.classList.add('missing-alert');
+            else bar.classList.remove('missing-alert');
+            return !hasMissing;
+        }
+
+        function ensureProfileBeforeAction() {
+            if (validateMetaInputs()) return true;
+            openSetupModal(false);
+            return false;
+        }
+
+        function openSetupModal(isManualEdit = false) {
+            document.getElementById('setupTeamInput').value = document.getElementById('teamCodeInput').value.trim();
+            document.getElementById('setupStaffInput').value = document.getElementById('staffNameInput').value.trim();
+            document.getElementById('setupObserverInput').value = document.getElementById('observerNameInput').value.trim();
+            document.getElementById('setupDateInput').value = document.getElementById('auditDateInput').value || getThaiDateISO();
+            document.getElementById('setupErrorBox').style.display = isManualEdit ? 'none' : 'block';
+            document.getElementById('setupProfileModal').classList.add('open');
+        }
+
+        function submitSetupModal() {
+            const team = document.getElementById('setupTeamInput').value.trim();
+            const staff = document.getElementById('setupStaffInput').value.trim();
+            const observer = document.getElementById('setupObserverInput').value.trim();
+            const dateVal = document.getElementById('setupDateInput').value.trim();
+
+            if (!team || !staff || !observer || !dateVal) {
+                document.getElementById('setupErrorBox').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('teamCodeInput').value = team;
+            document.getElementById('staffNameInput').value = staff;
+            document.getElementById('observerNameInput').value = observer;
+            document.getElementById('auditDateInput').value = dateVal;
+            saveMeta();
+            document.getElementById('setupProfileModal').classList.remove('open');
+        }
+
+        function saveMeta() {
+            localStorage.setItem('bz_team', document.getElementById('teamCodeInput').value.trim());
+            localStorage.setItem('bz_staff', document.getElementById('staffNameInput').value.trim());
+            localStorage.setItem('bz_observer', document.getElementById('observerNameInput').value.trim());
+            localStorage.setItem('bz_date', document.getElementById('auditDateInput').value);
+            validateMetaInputs();
+            updateFooterStaff();
+        }
+
+        function updateFooterStaff() {
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim();
+            const observer = document.getElementById('observerNameInput').value.trim();
+            const label = [
+                team ? `[${team}]` : '',
+                staff || 'ยังไม่ระบุผู้นับ',
+                observer ? `(ผู้สังเกต: ${observer})` : ''
+            ].filter(Boolean).join(' ');
+            document.getElementById('footerStaff').innerText = label;
+        }
+
+        if (!isMetaComplete()) {
+            openSetupModal(true);
+        }
 
         function connectRealtimeStream() {
             const badge = document.getElementById('realtimeStatusBadge');
@@ -601,20 +733,6 @@
                     });
                 }
             });
-        }
-
-        function saveMeta() {
-            localStorage.setItem('bz_team', document.getElementById('teamCodeInput').value.trim());
-            localStorage.setItem('bz_staff', document.getElementById('staffNameInput').value.trim());
-            localStorage.setItem('bz_observer', document.getElementById('observerNameInput').value.trim());
-            localStorage.setItem('bz_date', document.getElementById('auditDateInput').value);
-            updateFooterStaff();
-        }
-
-        function updateFooterStaff() {
-            const team = document.getElementById('teamCodeInput').value.trim();
-            const staff = document.getElementById('staffNameInput').value.trim();
-            document.getElementById('footerStaff').innerText = (team ? `[${team}] ` : '') + (staff || 'ไม่ระบุชื่อ');
         }
 
         function playBeep(type = 'ok') {
@@ -796,6 +914,8 @@
         }
 
         async function startCamera() {
+            if (!ensureProfileBeforeAction()) return;
+
             try {
                 if (!html5QrCode) {
                     html5QrCode = new Html5Qrcode("reader", {
@@ -872,6 +992,8 @@
         }
 
         function openScanModalForCode(scanned) {
+            if (!ensureProfileBeforeAction()) return;
+
             let item = findItemByCode(scanned);
 
             if (!item) {
@@ -991,11 +1113,26 @@
         }
 
         function handleManualAdd() {
+            if (!ensureProfileBeforeAction()) return;
             const input = document.getElementById('manualCodeInput');
             const code = input.value.trim();
             if (!code) return;
             input.value = '';
             openScanModalForCode(code);
+        }
+
+        function getCurrentMetaPayload() {
+            const team = document.getElementById('teamCodeInput').value.trim();
+            const staff = document.getElementById('staffNameInput').value.trim();
+            const observer = document.getElementById('observerNameInput').value.trim();
+            const auditDate = document.getElementById('auditDateInput').value.trim();
+            return {
+                team: team,
+                staffOnly: staff,
+                staff: (team ? `[${team}] ` : '') + staff,
+                observer: observer,
+                auditDate: auditDate
+            };
         }
 
         async function pushRecordToCloud(rowId, recordData) {
@@ -1014,6 +1151,7 @@
         }
 
         async function processCount(rowId, delta, rawCode = '') {
+            if (!ensureProfileBeforeAction()) return;
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
 
@@ -1025,9 +1163,7 @@
 
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
             const newQty = Math.max(0, (Number(prev.qty) || 0) + delta);
-            const team = document.getElementById('teamCodeInput').value.trim();
-            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
-            const whoLabel = (team ? `[${team}] ` : '') + staff;
+            const meta = getCurrentMetaPayload();
 
             if (newQty === 0 && !prev.note && !rowId.startsWith('EXTRA_')) {
                 delete auditRecords[rowId];
@@ -1038,7 +1174,11 @@
                     note: prev.note || '',
                     rawCode: rawCode || item.code,
                     branch: item.branch,
-                    staff: whoLabel,
+                    team: meta.team,
+                    staffOnly: meta.staffOnly,
+                    staff: meta.staff,
+                    observer: meta.observer,
+                    auditDate: meta.auditDate,
                     time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                 };
                 auditRecords[rowId] = newRec;
@@ -1058,6 +1198,10 @@
         }
 
         async function setDirectCount(rowId, rawVal) {
+            if (!ensureProfileBeforeAction()) {
+                renderTable();
+                return;
+            }
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
 
@@ -1068,9 +1212,7 @@
             }
 
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            const team = document.getElementById('teamCodeInput').value.trim();
-            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
-            const whoLabel = (team ? `[${team}] ` : '') + staff;
+            const meta = getCurrentMetaPayload();
 
             if (parsed === 0 && !prev.note && !rowId.startsWith('EXTRA_')) {
                 delete auditRecords[rowId];
@@ -1081,7 +1223,11 @@
                     note: prev.note || '',
                     rawCode: item.code,
                     branch: item.branch,
-                    staff: whoLabel,
+                    team: meta.team,
+                    staffOnly: meta.staffOnly,
+                    staff: meta.staff,
+                    observer: meta.observer,
+                    auditDate: meta.auditDate,
                     time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
                 };
                 auditRecords[rowId] = newRec;
@@ -1095,18 +1241,22 @@
         }
 
         async function setExactMatch(rowId) {
+            if (!ensureProfileBeforeAction()) return;
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            const team = document.getElementById('teamCodeInput').value.trim();
-            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+            const meta = getCurrentMetaPayload();
 
             const newRec = {
                 qty: item.sysQty,
                 note: prev.note || '',
                 rawCode: item.code,
                 branch: item.branch,
-                staff: (team ? `[${team}] ` : '') + staff,
+                team: meta.team,
+                staffOnly: meta.staffOnly,
+                staff: meta.staff,
+                observer: meta.observer,
+                auditDate: meta.auditDate,
                 time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             };
             auditRecords[rowId] = newRec;
@@ -1119,18 +1269,22 @@
         }
 
         async function saveRowNote(rowId, noteText) {
+            if (!ensureProfileBeforeAction()) return;
             const item = stockList.find(i => i.rowId === rowId);
             if (!item) return;
             const prev = auditRecords[rowId] || { qty: 0, note: '' };
-            const team = document.getElementById('teamCodeInput').value.trim();
-            const staff = document.getElementById('staffNameInput').value.trim() || 'ไม่ระบุชื่อ';
+            const meta = getCurrentMetaPayload();
 
             const newRec = {
                 ...prev,
                 note: noteText,
                 rawCode: item.code,
                 branch: item.branch,
-                staff: (team ? `[${team}] ` : '') + staff,
+                team: meta.team,
+                staffOnly: meta.staffOnly,
+                staff: meta.staff,
+                observer: meta.observer,
+                auditDate: meta.auditDate,
                 time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
             };
             auditRecords[rowId] = newRec;
@@ -1151,7 +1305,7 @@
             document.getElementById('scanBarcodeTag').innerText = `บาร์โค้ด: ${item.barcode || '-'}`;
             document.getElementById('scanGroup').innerText = `กลุ่ม: ${item.group}`;
             document.getElementById('scanScope').innerText = `ขอบเขต: ${item.scope}`;
-            document.getElementById('scanWhoTag').innerText = rec ? `นับล่าสุดโดย: ${rec.staff} (${rec.time})` : 'นับล่าสุดโดย: -';
+            document.getElementById('scanWhoTag').innerText = rec ? `นับล่าสุดโดย: ${rec.staff}${rec.observer ? ' | สังเกต: ' + rec.observer : ''} (${rec.time})` : 'นับล่าสุดโดย: -';
 
             document.getElementById('scanSysQty').innerText = item.sysQty;
             document.getElementById('scanActualQty').innerText = actualQty;
@@ -1322,6 +1476,7 @@
                             <td>
                                 ${badgeHtml}
                                 ${rec && rec.staff ? `<div style="font-size:10px; color:#64748b; margin-top:2px;">${rec.staff}</div>` : ''}
+                                ${rec && rec.observer ? `<div style="font-size:9px; color:#94a3b8;">สังเกต: ${rec.observer}</div>` : ''}
                             </td>
                             <td>
                                 <input type="text" class="form-control" style="padding: 4px 8px; font-size: 11px; min-width: 120px;" 
@@ -1356,9 +1511,9 @@
         }
 
         function exportAuditCSV() {
-            const team = document.getElementById('teamCodeInput').value.trim() || '-';
-            const observer = document.getElementById('observerNameInput').value.trim() || '-';
-            const auditDate = document.getElementById('auditDateInput').value || '-';
+            const defaultTeam = document.getElementById('teamCodeInput').value.trim() || '-';
+            const defaultObserver = document.getElementById('observerNameInput').value.trim() || '-';
+            const defaultDate = document.getElementById('auditDateInput').value || '-';
 
             const headers = ['วันที่ตรวจนับ', 'สาขา', 'รหัสทีม', 'ผู้ตรวจนับล่าสุด', 'ผู้สังเกต', 'รหัสสินค้า', 'ชื่อบาร์โค้ด', 'ชื่อสินค้า', 'กลุ่ม', 'ขอบเขต', 'ยอดในระบบ', 'นับได้จริงรวม', 'ผลต่าง', 'สถานะ', 'หมายเหตุ', 'เวลา'];
             const rows = [headers];
@@ -1368,9 +1523,15 @@
                 const actual = rec ? (Number(rec.qty) || 0) : 0;
                 const diff = actual - item.sysQty;
                 const status = !rec ? 'ยังไม่นับ' : (diff === 0 ? 'ตรงตามระบบ' : (diff < 0 ? 'ขาด' : 'เกิน'));
+
+                const rowDate = rec && rec.auditDate ? rec.auditDate : defaultDate;
+                const rowTeam = rec ? (rec.team || defaultTeam) : '-';
+                const rowStaff = rec ? (rec.staffOnly || rec.staff || '-') : '-';
+                const rowObserver = rec ? (rec.observer || defaultObserver) : '-';
+
                 rows.push([
-                    `"${auditDate}"`, `"${item.branch}"`, `"${team}"`,
-                    `"${rec ? (rec.staff || '-') : '-'}"`, `"${observer}"`,
+                    `"${rowDate}"`, `"${item.branch}"`, `"${rowTeam}"`,
+                    `"${rowStaff}"`, `"${rowObserver}"`,
                     `"${item.code}"`, `"${item.barcode}"`,
                     `"${item.name.replace(/"/g, '""')}"`,
                     `"${item.group}"`, `"${item.scope}"`,
@@ -1385,7 +1546,7 @@
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
-            link.download = `Bikezone_Stock_Audit_${selectedBranch}_${auditDate}.csv`;
+            link.download = `Bikezone_Stock_Audit_${selectedBranch}_${defaultDate}.csv`;
             link.click();
         }
 
