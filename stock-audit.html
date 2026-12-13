@@ -86,11 +86,11 @@
             display: flex; align-items: center; gap: 8px;
         }
 
-        .manual-bar { display: flex; gap: 8px; margin-top: 10px; }
+        .manual-bar { display: flex; gap: 8px; margin-top: 10px; align-items: flex-start; }
         .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background-color: #f8fafc; color: var(--text-primary); outline: none; }
         .form-control:focus { border-color: var(--accent-cyan); background-color: #ffffff; }
 
-        .search-box-wrapper { position: relative; width: 100%; }
+        .search-box-wrapper { position: relative; width: 100%; flex: 1; }
         .search-dropdown {
             position: absolute; top: calc(100% + 4px); left: 0; right: 0;
             background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;
@@ -302,7 +302,14 @@
                 </div>
 
                 <div class="manual-bar">
-                    <input type="text" id="manualCodeInput" class="form-control" placeholder="หรือพิมพ์รหัสสินค้า / บาร์โค้ดด้วยมือ..." onkeypress="if(event.key==='Enter') handleManualAdd()">
+                    <div class="search-box-wrapper" id="manualSearchBoxWrapper">
+                        <input type="text" id="manualCodeInput" class="form-control" autocomplete="off"
+                            placeholder="พิมพ์ตัวอักษรเพื่อค้นหา (เช่น a) หรือบาร์โค้ด..."
+                            oninput="renderSearchDropdown('manualCodeInput', 'manualSearchDropdown')"
+                            onfocus="renderSearchDropdown('manualCodeInput', 'manualSearchDropdown')"
+                            onkeypress="if(event.key==='Enter') handleManualAdd()">
+                        <div class="search-dropdown" id="manualSearchDropdown"></div>
+                    </div>
                     <button class="btn btn-primary" onclick="handleManualAdd()"><i class="fa-solid fa-magnifying-glass-plus"></i> ค้นหา / ใส่จำนวน</button>
                 </div>
             </div>
@@ -404,8 +411,8 @@
                 <div class="search-box-wrapper" id="searchBoxWrapper">
                     <input type="text" id="searchInput" class="form-control" autocomplete="off"
                         placeholder="พิมพ์ตัวอักษรเพื่อค้นหา เช่น a, น้ำ... (คลิกเลือกเพื่อกรอกยอดทันที)"
-                        oninput="currentPage=1; applyFilters(); renderSearchDropdown();"
-                        onfocus="renderSearchDropdown()">
+                        oninput="currentPage=1; applyFilters(); renderSearchDropdown('searchInput', 'searchDropdown');"
+                        onfocus="renderSearchDropdown('searchInput', 'searchDropdown')">
                     <div class="search-dropdown" id="searchDropdown"></div>
                 </div>
                 <select id="groupFilter" class="form-control" onchange="currentPage=1; applyFilters();">
@@ -959,13 +966,12 @@
         }
 
         function closeSearchDropdown() {
-            const dd = document.getElementById('searchDropdown');
-            if (dd) dd.classList.remove('open');
+            document.querySelectorAll('.search-dropdown').forEach(dd => dd.classList.remove('open'));
         }
 
-        function renderSearchDropdown() {
-            const input = document.getElementById('searchInput');
-            const dd = document.getElementById('searchDropdown');
+        function renderSearchDropdown(inputId = 'searchInput', dropdownId = 'searchDropdown') {
+            const input = document.getElementById(inputId);
+            const dd = document.getElementById(dropdownId);
             if (!input || !dd) return;
 
             const q = input.value.toLowerCase().trim();
@@ -1030,8 +1036,11 @@
         }
 
         document.addEventListener('click', (e) => {
-            const wrapper = document.getElementById('searchBoxWrapper');
-            if (wrapper && !wrapper.contains(e.target)) {
+            const wrappers = [
+                document.getElementById('searchBoxWrapper'),
+                document.getElementById('manualSearchBoxWrapper')
+            ];
+            if (!wrappers.some(w => w && w.contains(e.target))) {
                 closeSearchDropdown();
             }
         });
@@ -1247,6 +1256,7 @@
             const input = document.getElementById('manualCodeInput');
             const code = input.value.trim();
             if (!code) return;
+            closeSearchDropdown();
             input.value = '';
             openScanModalForCode(code);
         }
@@ -1501,6 +1511,7 @@
 
         function clearFilters() {
             document.getElementById('searchInput').value = '';
+            document.getElementById('manualCodeInput').value = '';
             document.getElementById('groupFilter').value = '';
             document.getElementById('scopeFilter').value = '';
             document.getElementById('statusFilter').value = 'ALL';
