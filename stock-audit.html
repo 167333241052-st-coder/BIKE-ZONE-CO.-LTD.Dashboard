@@ -90,6 +90,31 @@
         .form-control { width: 100%; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; background-color: #f8fafc; color: var(--text-primary); outline: none; }
         .form-control:focus { border-color: var(--accent-cyan); background-color: #ffffff; }
 
+        .search-box-wrapper { position: relative; width: 100%; }
+        .search-dropdown {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.16);
+            max-height: 300px; overflow-y: auto; z-index: 450; display: none;
+        }
+        .search-dropdown.open { display: block; }
+        .search-dropdown-header {
+            padding: 6px 12px; font-size: 11px; font-weight: 700; color: var(--text-secondary);
+            background: #f8fafc; border-bottom: 1px solid var(--border-color);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .search-dropdown-item {
+            padding: 9px 12px; border-bottom: 1px solid #f1f5f9; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            transition: background-color 0.12s ease;
+        }
+        .search-dropdown-item:last-child { border-bottom: none; }
+        .search-dropdown-item:hover { background-color: #f0f9ff; }
+        .search-item-main { min-width: 0; flex: 1; }
+        .search-item-title { font-size: 12.5px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .search-item-sub { font-size: 11px; color: var(--text-secondary); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 6px; }
+        .search-item-right { text-align: right; flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--accent-blue); }
+
         .last-scan-box { border-radius: 10px; padding: 20px; background: #f8fafc; border: 2px dashed #cbd5e1; display: flex; flex-direction: column; justify-content: space-between; height: calc(100% - 34px); }
         .last-scan-box.active-match { background: #f0fdf4; border: 2px solid var(--accent-green); }
         .last-scan-box.active-warn { background: #fffbeb; border: 2px solid var(--accent-yellow); }
@@ -376,7 +401,13 @@
             </div>
 
             <div class="filter-grid" style="margin-bottom: 16px;">
-                <input type="text" id="searchInput" class="form-control" placeholder="ค้นหารหัสสินค้า, ชื่อสินค้า (เช่น น้ำ), บาร์โค้ด, รหัสอ้างอิง..." oninput="currentPage=1; applyFilters();">
+                <div class="search-box-wrapper" id="searchBoxWrapper">
+                    <input type="text" id="searchInput" class="form-control" autocomplete="off"
+                        placeholder="พิมพ์ตัวอักษรเพื่อค้นหา เช่น a, น้ำ... (คลิกเลือกเพื่อกรอกยอดทันที)"
+                        oninput="currentPage=1; applyFilters(); renderSearchDropdown();"
+                        onfocus="renderSearchDropdown()">
+                    <div class="search-dropdown" id="searchDropdown"></div>
+                </div>
                 <select id="groupFilter" class="form-control" onchange="currentPage=1; applyFilters();">
                     <option value="">ทุกกลุ่มสินค้า</option>
                 </select>
@@ -560,6 +591,15 @@
         let modalRawCode = '';
         let sseStream = null;
         let lastActiveRowId = '';
+
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
 
         function getThaiDateISO() {
             const parts = new Intl.DateTimeFormat('en-CA', {
@@ -918,6 +958,90 @@
             sSel.value = scopes.includes(curS) ? curS : '';
         }
 
+        function closeSearchDropdown() {
+            const dd = document.getElementById('searchDropdown');
+            if (dd) dd.classList.remove('open');
+        }
+
+        function renderSearchDropdown() {
+            const input = document.getElementById('searchInput');
+            const dd = document.getElementById('searchDropdown');
+            if (!input || !dd) return;
+
+            const q = input.value.toLowerCase().trim();
+            if (!q) {
+                dd.classList.remove('open');
+                dd.innerHTML = '';
+                return;
+            }
+
+            const matches = stockList.filter(item => {
+                if (selectedBranch !== 'ALL' && item.branch !== selectedBranch) return false;
+                return (
+                    item.code.toLowerCase().includes(q) ||
+                    item.name.toLowerCase().includes(q) ||
+                    item.barcode.toLowerCase().includes(q) ||
+                    item.ref1.toLowerCase().includes(q) ||
+                    item.ref2.toLowerCase().includes(q)
+                );
+            });
+
+            if (matches.length === 0) {
+                dd.innerHTML = '<div style="padding:12px; font-size:12px; color:#94a3b8; text-align:center;">ไม่พบสินค้าที่มีตัวอักษรนี้</div>';
+                dd.classList.add('open');
+                return;
+            }
+
+            const maxPreview = 30;
+            const visibleItems = matches.slice(0, maxPreview);
+            const headerNote = matches.length > maxPreview
+                ? `แสดง ${maxPreview} จาก ${matches.length.toLocaleString()} รายการ (คลิกเพื่อกรอกยอด)`
+                : `พบ ${matches.length.toLocaleString()} รายการ (คลิกเพื่อกรอกยอด)`;
+
+            dd.innerHTML =
+                `<div class="search-dropdown-header"><span>${escapeHtml(headerNote)}</span><span>คลิกเพื่อเปิดหน้าต่าง</span></div>` +
+                visibleItems.map(item => {
+                    const pickCode = item.code && item.code !== '-' ? item.code : (item.barcode || item.rowId);
+                    return `
+                        <div class="search-dropdown-item" data-pick-code="${escapeHtml(pickCode)}" onclick="selectItemFromSearchDropdown(this.dataset.pickCode)">
+                            <div class="search-item-main">
+                                <div class="search-item-title">${escapeHtml(item.name)}</div>
+                                <div class="search-item-sub">
+                                    <span>รหัส: <strong>${escapeHtml(item.code)}</strong></span>
+                                    ${item.barcode ? `<span>บาร์โค้ด: ${escapeHtml(item.barcode)}</span>` : ''}
+                                    <span>สาขา: ${escapeHtml(item.branch)}</span>
+                                </div>
+                            </div>
+                            <div class="search-item-right">
+                                <div>ระบบ ${escapeHtml(item.sysQty)} ${escapeHtml(item.unit)}</div>
+                                <div style="font-size:10px; color:#10b981;">+ กรอกยอด</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            dd.classList.add('open');
+        }
+
+        function selectItemFromSearchDropdown(code) {
+            closeSearchDropdown();
+            if (!code) return;
+            openScanModalForCode(code);
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrapper = document.getElementById('searchBoxWrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                closeSearchDropdown();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeSearchDropdown();
+            }
+        });
+
         async function startCamera() {
             if (!ensureProfileBeforeAction()) return;
 
@@ -989,6 +1113,7 @@
             const q = code.toLowerCase();
             const branchPool = selectedBranch === 'ALL' ? stockList : stockList.filter(i => i.branch === selectedBranch);
             const matcher = i =>
+                i.rowId.toLowerCase() === q ||
                 i.barcode.toLowerCase() === q ||
                 i.code.toLowerCase() === q ||
                 i.ref1.toLowerCase() === q ||
@@ -1380,6 +1505,7 @@
             document.getElementById('scopeFilter').value = '';
             document.getElementById('statusFilter').value = 'ALL';
             document.getElementById('sysQtySort').value = 'DEFAULT';
+            closeSearchDropdown();
             currentPage = 1;
             applyFilters();
         }
